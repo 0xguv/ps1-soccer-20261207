@@ -29,25 +29,27 @@
     radius: 1.05,
     walkSpeed: 14.0,
     sprintFactor: 1.48,
-    accel: 62,
-    friction: 9,
+    sprintRamp: 0.34,     // seconds to reach full sprint speed (analog-feeling build-up)
+    accel: 95,            // AI acceleration; the human controller snaps direction directly
+    friction: 14,
     staminaMax: 100,
     staminaDrain: 26,     // per second while sprinting
     staminaRegen: 15,     // per second while not sprinting
-    tackleCooldown: 0.85,
-    tackleReach: 3.2,
+    tackleCooldown: 0.8,
+    tackleReach: 3.9,     // generous: a well-timed slide wins the ball
+    tackleWindow: 0.42,   // the tackle stays live while the lunge plays out
     passCooldown: 0.32,
     chargeSeconds: 1.15
   };
 
   const BALL = {
-    radius: 1.2,          // 1.4x the old 0.86: ball, physics and view all scale from this one value
+    radius: 0.45,         // ~knee height on a 3.7-unit player: readable, not a beach ball
     gravity: 29,
     groundFriction: 1.45,
     airDrag: 0.22,
     bounce: 0.52,
     rollStop: 1.2,
-    collectReach: 2.35,
+    collectReach: 1.95,
     collectCooldown: 0.42,
     passSpeed: 30,
     passLift: 1.6,
@@ -55,7 +57,7 @@
     shotSpeedMax: 58,
     shotLiftMin: 3.5,
     shotLiftMax: 13.5,
-    carryOffset: 1.75
+    carryOffset: 0.78
   };
 
   const TEAMS = [

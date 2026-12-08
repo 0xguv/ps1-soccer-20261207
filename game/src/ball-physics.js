@@ -35,7 +35,7 @@
   function createBall(scene) {
     const mesh = createBallMesh();
     scene.add(mesh);
-    const shadow = L.createBlobShadow(scene, 1.4);
+    const shadow = L.createBlobShadow(scene, B.radius * 1.55);
     return {
       mesh: mesh,
       shadow: shadow,
@@ -140,9 +140,11 @@
       ball.vel.z = 0;
     }
 
-    // Goal mouth: inside the posts and under the bar.
+    // Goal mouth: inside the posts and under the bar. The bar clearance scales with the
+    // ball radius so a smaller ball still has to fit under the woodwork.
+    const mouthHeight = P.goalHeight - B.radius * 0.35;
     if (!ball.resolved && Math.abs(ball.pos.x) >= P.halfLength &&
-        Math.abs(ball.pos.z) < P.goalHalfWidth && ball.pos.y < P.goalHeight) {
+        Math.abs(ball.pos.z) < P.goalHalfWidth - B.radius * 0.25 && ball.pos.y < mouthHeight) {
       ball.vel.set(0, 0, 0);
       const scoringTeam = ball.pos.x > 0 ? 0 : 1; // right goal is defended by team 1
       if (callbacks.onGoal) callbacks.onGoal(scoringTeam);

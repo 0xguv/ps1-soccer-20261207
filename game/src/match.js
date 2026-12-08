@@ -64,7 +64,8 @@
       targetTick: 0,
       lastShot: null,
       lastPass: null,
-      shotWatch: null
+      shotWatch: null,
+      tackles: []          // live slide windows: a tackle can win the ball over several frames
     };
 
     function minute() {
@@ -197,6 +198,7 @@
       state.passReceiver = null;
       state.restartTeam = team;
       state.shotWatch = null;
+      state.tackles.length = 0;
       setActive(team === 0 ? taker : teams.home[4]);
       hud.showBanner('KICK OFF', teamName(team), 1.0);
       cameraRig.snapTo(ball);
@@ -411,6 +413,7 @@
       state.lastShot = null;
       state.lastPass = null;
       state.shotWatch = null;
+      state.tackles.length = 0;
       hud.setSubs(3);
       hud.setHalf('1ST HALF');
       teams.all.forEach(function (p) { p.stamina = PL.staminaMax; });
@@ -497,9 +500,13 @@
         const dx = m.pos.x - player.pos.x;
         const dz = m.pos.z - player.pos.z;
         const dist = Math.hypot(dx, dz);
-        if (dist < 4) continue;
+        if (dist < 4 || dist > 44) continue;
         const alignment = (dx * dir.x + dz * dir.z) / Math.max(0.001, dist);
-        const score = alignment * 14 - dist * 0.22 + (m.pos.x - player.pos.x) * 0.25 + Math.random();
+        // The pass follows the held direction (or the mouse aim): a man well off that
+        // line is never silently picked instead of the space the player aimed at.
+        if (alignment < 0.3) continue;
+        const ahead = (m.pos.x - player.pos.x) * 0.25;
+        const score = alignment * 22 - dist * 0.12 + ahead + Math.random() * 0.4;
         if (score > bestScore) { bestScore = score; target = m; }
       }
       state.passReceiver = target;
@@ -537,24 +544,79 @@
       cameraRig.addTrauma(0.12 + p * 0.18);
     }
 
+    function winBall(tackle, victim) {
+      FL.BallPhysics.attachBall(ball, tackle.player);
+      ball.assistBy = null;
+      recordTackle(0, tackle.player, true, false, victim);
+      crowd.excite(0.32);
+      cameraRig.addTrauma(0.12);
+      state.passReceiver = null;
+      if (Math.random() < 0.35) {
+        say(FL.Squads.shortName(tackle.player.name) + ' slides in and wins it back.', 'play');
+      }
+    }
+
     function humanTackle(player) {
-      if (player.tackleCooldown > 0) return;
+      if (player.tackleCooldown > 0 || ball.owner === player) return;
       FL.Players.triggerTackle(player);
       audio.thump(0.75);
+      // The lunge stays live for its whole animation: closing the last yard during the
+      // slide counts as a well-timed tackle instead of an whiff on the press frame.
+      state.tackles.push({ player: player, time: PL.tackleWindow, resolved: false });
+    }
+
+    function resolveTackles(dt) {
+      if (!state.tackles.length) return;
       const owner = ball.owner;
-      if (owner && owner.team === 1) {
-        const d = FL.AI.distance(player.pos, owner.pos);
-        if (d <= PL.tackleReach) {
-          const chance = 0.46 + (player.stamina - owner.stamina) / 220 + Math.random() * 0.2;
-          if (chance > 0.5) {
-            FL.BallPhysics.attachBall(ball, player);
-            recordTackle(0, player, true, false, owner);
-            crowd.excite(0.3);
-          } else if (Math.random() < 0.2) {
-            recordTackle(0, player, false, true, owner);
-            awardFoul(0, owner, player);
+      for (let i = state.tackles.length - 1; i >= 0; i--) {
+        const tackle = state.tackles[i];
+        tackle.time -= dt;
+        if (!tackle.resolved && owner && owner.team !== tackle.player.team) {
+          const d = FL.AI.distance(tackle.player.pos, owner.pos);
+          if (d <= PL.tackleReach + 0.35 && owner.role !== 'GK') {
+            tackle.resolved = true;
+            const closeness = 1 - Math.min(1, d / (PL.tackleReach + 0.35));
+            const edge = Math.max(-0.1, Math.min(0.1, (tackle.player.stamina - owner.stamina) / 200));
+            const chance = 0.64 + closeness * 0.3 + edge + (owner.exposed ? 0.12 : 0);
+            if (Math.random() < chance) {
+              winBall(tackle, owner);
+            } else if (Math.random() < 0.09) {
+              recordTackle(0, tackle.player, false, true, owner);
+              awardFoul(0, owner, tackle.player);
+            } else {
+              recordTackle(0, tackle.player, false, false, owner);
+            }
+          }
+        } else if (!tackle.resolved && !owner && ball.pos.y < 2.0) {
+          const d = FL.AI.distance(tackle.player.pos, ball.pos);
+          if (d <= PL.tackleReach + 0.4) {
+            tackle.resolved = true;
+            let foeD = Infinity;
+            const foes = teams.away;
+            for (let j = 0; j < foes.length; j++) {
+              const fd = FL.AI.distance(foes[j].pos, ball.pos);
+              if (fd < foeD) foeD = fd;
+            }
+            if (d <= foeD + 0.7 || Math.random() < 0.55) {
+              winBall(tackle, null);
+            } else {
+              // Lose the 50/50 but poke it clear: still a contested second ball.
+              const dx = ball.pos.x - tackle.player.pos.x;
+              const dz = ball.pos.z - tackle.player.pos.z;
+              const len = Math.hypot(dx, dz) || 1;
+              FL.BallPhysics.kickBall(ball, dx / len, dz / len, 11, 1.5, 0);
+              recordTackle(0, tackle.player, false, false, null);
+            }
           }
         }
+        if (tackle.time <= 0) state.tackles.splice(i, 1);
+      }
+    }
+
+    function onMistake(player) {
+      nudge(0, 0.05);
+      if (Math.random() < 0.45) {
+        say(FL.Squads.shortName(player.name) + ' miscontrols under pressure — loose ball!', 'warn');
       }
     }
 
@@ -567,12 +629,17 @@
       if (input.consume('sub')) substitute();
 
       const move = input.movement();
-      const sprinting = input.isDown('sprint') && player.stamina > 2 && (move.x !== 0 || move.z !== 0);
-      player.sprinting = sprinting;
+      const moving = move.x !== 0 || move.z !== 0;
+      const wantSprint = input.isDown('sprint') && moving && player.stamina > 2;
+      player.sprintRamp = Math.max(0, Math.min(1, (player.sprintRamp || 0) +
+        (wantSprint ? dt / PL.sprintRamp : -dt / (PL.sprintRamp * 0.55))));
+      const sprinting = wantSprint && player.sprintRamp > 0.02;
+      player.sprinting = sprinting && player.sprintRamp > 0.35;
       if (sprinting) player.stamina = Math.max(0, player.stamina - PL.staminaDrain * dt);
       else player.stamina = Math.min(PL.staminaMax, player.stamina + PL.staminaRegen * dt);
-      const speed = PL.walkSpeed * (sprinting ? PL.sprintFactor : 1);
-      FL.AI.movePlayer(player, move.x, move.z, speed, dt);
+      // Analog-feeling speed build-up, but direction and direction changes are instant.
+      const speed = PL.walkSpeed * (1 + (PL.sprintFactor - 1) * player.sprintRamp);
+      FL.AI.movePlayer(player, move.x, move.z, speed, dt, true);
 
       if (input.consume('action')) {
         if (ball.owner === player) humanPass(player);
@@ -631,7 +698,8 @@
       registerPass: registerPass,
       registerShot: registerShot,
       recordTackle: recordTackle,
-      awardFoul: awardFoul
+      awardFoul: awardFoul,
+      onMistake: onMistake
     };
 
     function updateMomentum(dt) {
@@ -649,6 +717,7 @@
 
     function update(dt) {
       state.matchTime += dt;
+      if (state.phase !== 'play') state.tackles.length = 0;
       hud.tick(dt);
 
       if (state.phase === 'stats' || state.phase === 'title' || state.phase === 'tactics') {
@@ -677,6 +746,7 @@
         aiDeps.phase = state.phase;
         aiDeps.activePlayer = state.activePlayer;
         FL.AI.updateAI(aiDeps, dt);
+        resolveTackles(dt);
 
         if (ball.owner) {
           const third = ball.owner.team === 0 ? ball.pos.x > 16 : ball.pos.x < -16;

@@ -78,6 +78,8 @@
       get tactics() { return { formation: api.tactics.formation, mentality: api.tactics.mentality, pressing: api.tactics.pressing }; },
       get subsLeft() { return api.state.subsLeft; },
       get ball() { return { x: api.ball.pos.x, y: api.ball.pos.y, z: api.ball.pos.z, owner: api.ball.owner ? api.ball.owner.name : null }; },
+      // Read-only inspection handle for automated QA (player rigs, positions, phases).
+      get debug() { return api; },
       get renderer() { return renderer; },
       get scene() { return scene; },
       get lowResTarget() { return target; },
@@ -90,7 +92,10 @@
       openTactics: function () { api.openTactics(); },
       nextRound: function () { api.nextRound(); },
       substitute: function () { api.substitute(); },
-      setTactics: function (kind, value) { api.tactics.setOption(kind, value); },
+      setTactics: function (kind, value) {
+        api.tactics.setOption(kind, value);
+        hud.renderTacticsBoard(); // keep the board in sync when driven from the QA hook
+      },
       setClock: function (seconds) { api.state.clock = Math.max(0, seconds); }
     };
 
