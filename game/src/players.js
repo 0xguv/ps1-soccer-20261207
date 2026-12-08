@@ -319,6 +319,7 @@
                Math.sin(player.animTime * 0.35) * 0.014;
     let lean = 0.035 + move * 0.11 + (player.sprinting ? 0.1 : 0);
     let roll = Math.sin(player.animTime) * 0.03 * move;
+    let slide = 0;
 
     // Passing / shooting / clearing: a short backswing into a high follow-through.
     if (player.kickTimer > 0) {
@@ -335,18 +336,24 @@
       lean += 0.16 * Math.sin(Math.PI * p);
     }
 
-    // Tackle: a low lunge with one leg stretched and the other trailing.
+    // Sliding tackle: feet-first. Local +x is the facing direction, so the leading
+    // leg reaches forward along it while the torso sits BACK (negative lean, chest
+    // up) and the hips drop towards the turf. p rises then falls over the 0.35s
+    // window, so the slide eases smoothly back into the running pose.
     if (player.tackleTimer > 0) {
       player.tackleTimer = Math.max(0, player.tackleTimer - dt);
       const p = Math.sin(Math.PI * (1 - player.tackleTimer / 0.35));
-      lean = 0.9 * p;
-      lift -= 0.2 * p;
-      player.legL.root.rotation.z = 1.15 * p;
-      player.legR.root.rotation.z = -0.8 * p;
-      player.legL.mid.rotation.z = 0;
-      player.legR.mid.rotation.z = 0.4 * p;
-      player.armL.root.rotation.z = 1.0 * p;
-      player.armR.root.rotation.z = 0.8 * p;
+      lean += (-0.45 - lean) * p;                 // blend to head back/up, never nose-first
+      lift -= 0.68 * p;                          // hips low, sliding on the backside
+      slide = 0.3 * p;                           // visual travel in the facing direction
+      player.legL.root.rotation.z = 0.65 * p;    // leading leg: near-straight, out in front
+      player.legL.mid.rotation.z = 0.08 * p;     // slight hyperextension lifts the toe
+      player.legR.root.rotation.z = -0.95 * p;   // trailing thigh folded back
+      player.legR.mid.rotation.z = 1.9 * p;      // shin tucked under the body
+      player.armL.root.rotation.z = 0.3 * p;     // one hand down towards the pitch
+      player.armL.mid.rotation.z = 0;
+      player.armR.root.rotation.z = -0.65 * p;   // other arm counterbalances behind
+      player.armR.mid.rotation.z = 0.3 * p;
     }
 
     // Keeper dive: roll the whole body around its forward axis and spread both arms.
@@ -389,7 +396,7 @@
       player.armR.root.rotation.z = 2.5;
     }
 
-    player.body.position.y = lift;
+    player.body.position.set(slide, lift, 0);
     player.body.rotation.set(roll, 0, -lean);
     if (player.passCooldown > 0) player.passCooldown = Math.max(0, player.passCooldown - dt);
     if (player.tackleCooldown > 0) player.tackleCooldown = Math.max(0, player.tackleCooldown - dt);
