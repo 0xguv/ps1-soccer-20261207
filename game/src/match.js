@@ -34,6 +34,7 @@
     const cup = deps.cup || FL.Cup.createCup();
     const tactics = deps.tactics || FL.Tactics.createTactics();
     const stadiumExtras = deps.stadiumExtras || null;
+    const radar = deps.radar || (FL.Radar ? FL.Radar.createRadar() : null);
     const stats = FL.Stats.createStats();
 
     const teams = FL.Players.createTeams(scene);
@@ -60,7 +61,7 @@
       matchTime: 0,
       momentum: 0,
       momentumTick: 0,
-      miniTick: 0,
+      targetTick: 0,
       lastShot: null,
       lastPass: null,
       shotWatch: null
@@ -87,7 +88,33 @@
       teams.all.forEach(function (p) { FL.Players.setSelected(p, false); });
       state.activePlayer = player;
       FL.Players.setSelected(player, true);
-      hud.setActive(player.name, player.number, teamName(player.team));
+      hud.setActive(player.name, player.number, teamName(player.team),
+        player.role || player.formationRole, short(player.team));
+      state.targetTick = 0;
+    }
+
+    // Right name plate: the ball carrier, or (when we carry it) the nearest opponent.
+    function updateTargetPlate() {
+      const active = state.activePlayer;
+      const owner = ball.owner;
+      let target = null;
+      if (owner && owner.team === 1) target = owner;
+      else if (owner && owner.team === 0 && owner !== active) target = owner;
+      if (!target) {
+        let bestD = Infinity;
+        const list = playerList(1);
+        for (let i = 0; i < list.length; i++) {
+          const d = Math.hypot(list[i].pos.x - ball.pos.x, list[i].pos.z - ball.pos.z);
+          if (d < bestD) { bestD = d; target = list[i]; }
+        }
+      }
+      if (!target) return;
+      hud.setTarget(target.name, target.number, target.role || target.formationRole,
+        short(target.team), target.stamina / PL.staminaMax, target.team === 0);
+    }
+
+    function updateRadar() {
+      if (radar) radar.update({ home: teams.home, away: teams.away }, ball, state.activePlayer);
     }
 
     function refreshScore() {
@@ -104,11 +131,6 @@
         scoreboard.update(state.score[0], state.score[1], text,
           homeMeta.name, awayMeta.name, cup.current().label);
       }
-    }
-
-    function refreshMini() {
-      const snap = stats.snapshot();
-      hud.setMini([snap.teams[0].shots, snap.teams[1].shots], snap.xg || [snap.teams[0].xg, snap.teams[1].xg]);
     }
 
     function nearestTaker(list, x, z, preferKeeper) {
@@ -149,7 +171,7 @@
       hud.setHalf('1ST HALF');
       state.subsLeft = 3;
       hud.setSubs(3);
-      hud.setMini([0, 0], [0, 0]);
+      if (radar && radar.setTeams) radar.setTeams(homeMeta, awayMeta);
       if (stadiumExtras && stadiumExtras.setTeams) stadiumExtras.setTeams(homeMeta, awayMeta);
       refreshScore();
     }
@@ -232,7 +254,6 @@
       crowd.excite(1.4);
       cameraRig.addTrauma(0.85);
       playerList(team).forEach(function (p) { p.celebrate = M.celebrationSeconds; });
-      refreshMini();
     }
 
     function recordSave(keeper) {
@@ -368,7 +389,6 @@
       hud.showBanner('FULL TIME', short(0) + ' ' + score[0] + ' - ' + score[1] + ' ' + short(1), M.fulltimeBannerSeconds);
       say('Full time — ' + message + '.', 'goal');
       refreshScore();
-      refreshMini();
       if (summary.motm) say('Man of the Match: ' + summary.motm.name + ' (' + summary.motm.rating.toFixed(1) + ').', 'goal');
     }
 
@@ -396,7 +416,6 @@
       teams.all.forEach(function (p) { p.stamina = PL.staminaMax; });
       hud.hideOverlays();
       kickoff(0);
-      refreshMini();
     }
 
     function openTactics() {
@@ -452,7 +471,9 @@
       hud.showBanner('SUBSTITUTION', entry.name + ' on for ' + old.name, 1.2);
       say('Substitution: ' + entry.name + ' on for ' + old.name + '.', 'sub');
       audio.kick(0.5);
-      if (worst === state.activePlayer) hud.setActive(worst.name, worst.number, homeMeta.name);
+      if (worst === state.activePlayer) {
+        hud.setActive(worst.name, worst.number, homeMeta.name, worst.role, homeMeta.short);
+      }
     }
 
     function aimOrFacing(player) {
@@ -634,6 +655,7 @@
         teams.all.forEach(function (p) { FL.Players.updatePlayerVisual(p, dt); });
         crowd.update(dt);
         cameraRig.update(dt, ball);
+        updateRadar();
         return;
       }
 
@@ -648,8 +670,6 @@
           say('Half time — ' + state.score[0] + ' - ' + state.score[1] + '.', 'play');
           audio.whistle();
         }
-        state.miniTick -= dt;
-        if (state.miniTick <= 0) { state.miniTick = 0.7; refreshMini(); }
       }
 
       if (state.phase === 'play') {
@@ -699,6 +719,9 @@
 
       teams.all.forEach(function (p) { FL.Players.updatePlayerVisual(p, dt); });
       hud.setStamina(state.activePlayer.stamina / PL.staminaMax);
+      state.targetTick -= dt;
+      if (state.targetTick <= 0) { state.targetTick = 0.1; updateTargetPlate(); }
+      updateRadar();
       crowd.update(dt);
       cameraRig.update(dt, ball);
       updateTimers(dt);

@@ -34,52 +34,52 @@
   // Seven starters (1 GK, 2 DF, 3 MF, 1 FW in the base shape) and three bench players.
   const SQUADS = {
     garuda: [
-      { name: 'Prama Setiawan', number: 1, role: 'GK' },
-      { name: 'Rangga Wijaya', number: 2, role: 'DF' },
-      { name: 'Bima Saputra', number: 3, role: 'DF' },
-      { name: 'Arif Nugroho', number: 4, role: 'MF' },
-      { name: 'Surya Prakoso', number: 5, role: 'MF' },
-      { name: 'Fajar Ramadhan', number: 6, role: 'MF' },
-      { name: 'Bagas Pratama', number: 7, role: 'FW' },
-      { name: 'Rendi Maulana', number: 8, role: 'MF' },
-      { name: 'Tama Kusuma', number: 9, role: 'FW' },
-      { name: 'Yoga Febriansyah', number: 10, role: 'DF' }
+      { name: 'Prama Setiawan', number: 1, role: 'GK', rating: 6.8 },
+      { name: 'Rangga Wijaya', number: 2, role: 'DF', rating: 7.0 },
+      { name: 'Bima Saputra', number: 3, role: 'DF', rating: 6.9 },
+      { name: 'Arif Nugroho', number: 4, role: 'MF', rating: 7.2 },
+      { name: 'Surya Prakoso', number: 5, role: 'MF', rating: 7.1 },
+      { name: 'Fajar Ramadhan', number: 6, role: 'MF', rating: 7.0 },
+      { name: 'Bagas Pratama', number: 7, role: 'FW', rating: 7.8 },
+      { name: 'Rendi Maulana', number: 8, role: 'MF', rating: 6.7 },
+      { name: 'Tama Kusuma', number: 9, role: 'FW', rating: 6.9 },
+      { name: 'Yoga Febriansyah', number: 10, role: 'DF', rating: 6.6 }
     ],
     kala: [
-      { name: 'Seldon Maru', number: 1, role: 'GK' },
-      { name: 'Ivan Darsono', number: 2, role: 'DF' },
-      { name: 'Niko Salim', number: 3, role: 'DF' },
-      { name: 'Reza Aditama', number: 4, role: 'MF' },
-      { name: 'Yandi Kurnia', number: 5, role: 'MF' },
-      { name: 'Oscar Wibawa', number: 6, role: 'MF' },
-      { name: 'Mario Suteja', number: 7, role: 'FW' },
-      { name: 'Bimo Laras', number: 8, role: 'MF' },
-      { name: 'Rian Puspita', number: 9, role: 'FW' },
-      { name: 'Gilang Nugraha', number: 10, role: 'DF' }
+      { name: 'Seldon Maru', number: 1, role: 'GK', rating: 6.8 },
+      { name: 'Ivan Darsono', number: 2, role: 'DF', rating: 6.9 },
+      { name: 'Niko Salim', number: 3, role: 'DF', rating: 7.0 },
+      { name: 'Reza Aditama', number: 4, role: 'MF', rating: 7.1 },
+      { name: 'Yandi Kurnia', number: 5, role: 'MF', rating: 7.0 },
+      { name: 'Oscar Wibawa', number: 6, role: 'MF', rating: 7.4 },
+      { name: 'Mario Suteja', number: 7, role: 'FW', rating: 7.6 },
+      { name: 'Bimo Laras', number: 8, role: 'MF', rating: 6.8 },
+      { name: 'Rian Puspita', number: 9, role: 'FW', rating: 7.0 },
+      { name: 'Gilang Nugraha', number: 10, role: 'DF', rating: 6.7 }
     ],
     banteng: [
-      { name: 'Mateo Bintara', number: 1, role: 'GK' },
-      { name: 'Darma Suteki', number: 2, role: 'DF' },
-      { name: 'Rangga Tama', number: 3, role: 'DF' },
-      { name: 'Eka Wijaya', number: 4, role: 'MF' },
-      { name: 'Firman Saleh', number: 5, role: 'MF' },
-      { name: 'Guntur Adi', number: 6, role: 'MF' },
-      { name: 'Hendra Kusuma', number: 7, role: 'FW' },
-      { name: 'Slamet Riyadi', number: 8, role: 'MF' },
-      { name: 'Rangga Mahendra', number: 9, role: 'FW' },
-      { name: 'Aprianto Jaya', number: 10, role: 'DF' }
+      { name: 'Mateo Bintara', number: 1, role: 'GK', rating: 7.0 },
+      { name: 'Darma Suteki', number: 2, role: 'DF', rating: 7.1 },
+      { name: 'Rangga Tama', number: 3, role: 'DF', rating: 7.0 },
+      { name: 'Eka Wijaya', number: 4, role: 'MF', rating: 7.2 },
+      { name: 'Firman Saleh', number: 5, role: 'MF', rating: 7.1 },
+      { name: 'Guntur Adi', number: 6, role: 'MF', rating: 7.3 },
+      { name: 'Hendra Kusuma', number: 7, role: 'FW', rating: 7.8 },
+      { name: 'Slamet Riyadi', number: 8, role: 'MF', rating: 7.0 },
+      { name: 'Rangga Mahendra', number: 9, role: 'FW', rating: 7.2 },
+      { name: 'Aprianto Jaya', number: 10, role: 'DF', rating: 6.9 }
     ],
     singa: [
-      { name: 'Raja Mahendra', number: 1, role: 'GK' },
-      { name: 'Aldo Pranata', number: 2, role: 'DF' },
-      { name: 'Bima Sakti', number: 3, role: 'DF' },
-      { name: 'Cahya Wijaya', number: 4, role: 'MF' },
-      { name: 'Danang Setiawan', number: 5, role: 'MF' },
-      { name: 'Eka Saputra', number: 6, role: 'MF' },
-      { name: 'Farhan Aditya', number: 7, role: 'FW' },
-      { name: 'Gilang Mahendra', number: 8, role: 'MF' },
-      { name: 'Hafiz Prakoso', number: 9, role: 'FW' },
-      { name: 'Intan Permana', number: 10, role: 'DF' }
+      { name: 'Raja Mahendra', number: 1, role: 'GK', rating: 7.2 },
+      { name: 'Aldo Pranata', number: 2, role: 'DF', rating: 7.3 },
+      { name: 'Bima Sakti', number: 3, role: 'DF', rating: 7.4 },
+      { name: 'Cahya Wijaya', number: 4, role: 'MF', rating: 7.5 },
+      { name: 'Danang Setiawan', number: 5, role: 'MF', rating: 7.4 },
+      { name: 'Eka Saputra', number: 6, role: 'MF', rating: 7.6 },
+      { name: 'Farhan Aditya', number: 7, role: 'FW', rating: 8.1 },
+      { name: 'Gilang Mahendra', number: 8, role: 'MF', rating: 7.3 },
+      { name: 'Hafiz Prakoso', number: 9, role: 'FW', rating: 7.5 },
+      { name: 'Intan Permana', number: 10, role: 'DF', rating: 7.1 }
     ]
   };
 
@@ -88,7 +88,7 @@
   }
 
   function clone(entry) {
-    return { name: entry.name, number: entry.number, role: entry.role };
+    return { name: entry.name, number: entry.number, role: entry.role, rating: entry.rating };
   }
 
   // A fresh copy so substitutions never mutate the source data.

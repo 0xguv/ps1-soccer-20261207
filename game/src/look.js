@@ -61,7 +61,7 @@
         '  col *= 0.955 + 0.045 * sin(vUv.y * uResolution.y * 3.14159265);',
         '  vec2 q = vUv - 0.5;',
         '  col *= 1.0 - 0.42 * dot(q, q);',
-        '  col += vec3(0.012, 0.018, 0.035) * (0.5 + 0.5 * sin(uTime * 0.7));',
+        '  col += vec3(0.020, 0.018, 0.010) * (0.5 + 0.5 * sin(uTime * 0.7));',
         '  gl_FragColor = vec4(col, 1.0);',
         '}'
       ].join('\n')

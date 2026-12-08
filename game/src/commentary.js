@@ -1,5 +1,5 @@
-/* commentary.js — the live ticker and momentum bar. Event-driven: match.js pushes lines in,
-   this module only renders them and never reads gameplay state. */
+/* commentary.js — one latest-event line on the bottom edge plus the thin momentum split.
+   Event-driven: match.js pushes lines in; this module never reads gameplay state. */
 (function (global) {
   'use strict';
   const FL = global.FL98 || (global.FL98 = {});
@@ -15,22 +15,16 @@
     const linesEl = doc.getElementById('commentary-lines');
     const homeFill = doc.getElementById('mom-home');
     const awayFill = doc.getElementById('mom-away');
-    const homeLabel = doc.getElementById('mom-home-label');
-    const awayLabel = doc.getElementById('mom-away-label');
     const entries = [];
     let lastMomentum = 999;
 
     function render() {
       if (!linesEl) return;
-      const shown = entries.slice(0, 4);
-      let html = '';
-      for (let i = 0; i < shown.length; i++) {
-        const item = shown[i];
-        html += '<div class="tick-line ' + (i === 0 ? 'latest' : '') + ' ' + item.kind + '">' +
-          '<span class="tick-minute">' + item.minute + "'</span>" +
-          '<span class="tick-text">' + escapeText(item.text) + '</span></div>';
-      }
-      linesEl.innerHTML = html;
+      const item = entries[0];
+      if (!item) { linesEl.innerHTML = ''; return; }
+      linesEl.innerHTML = '<div class="tick-line ' + item.kind + '">' +
+        '<span class="tick-minute">' + item.minute + "'</span>" +
+        '<span class="tick-text">' + escapeText(item.text) + '</span></div>';
     }
 
     function add(minute, text, kind) {
@@ -39,10 +33,8 @@
       render();
     }
 
-    function setMomentum(value, home, away) {
+    function setMomentum(value) {
       const v = Math.max(-1, Math.min(1, value || 0));
-      if (homeLabel && home) homeLabel.textContent = home;
-      if (awayLabel && away) awayLabel.textContent = away;
       if (Math.abs(v - lastMomentum) < 0.015) return;
       lastMomentum = v;
       const share = (v + 1) / 2 * 100;

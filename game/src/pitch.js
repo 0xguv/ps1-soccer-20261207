@@ -32,6 +32,39 @@
     return mesh;
   }
 
+  // Small procedural turf tile: a 4x4 ordered Bayer dither plus a pinch of stable speckle.
+  // It is greyscale on purpose — it only nudges lightness, never the warm olive hue.
+  function makeTurfGrainTexture() {
+    const size = 64;
+    const canvas = global.document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const d = bayer[(y & 3) * 4 + (x & 3)] / 15;
+        const n = ((x * 73 + y * 151 + ((x * y) & 7) * 29) % 17) / 16;
+        const v = Math.max(0.82, Math.min(1, 0.955 + (d - 0.5) * 0.1 + (n - 0.5) * 0.035));
+        const byte = Math.round(v * 255);
+        const o = (y * size + x) * 4;
+        img.data[o] = byte;
+        img.data[o + 1] = byte;
+        img.data[o + 2] = byte;
+        img.data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.LinearSRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.minFilter = texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    texture.repeat.set(2, 12);
+    return texture;
+  }
+
   function addPenaltyArea(group, side, depth, halfWidth) {
     const goalX = side * P.halfLength;
     const innerX = goalX - side * depth;
@@ -45,13 +78,17 @@
     group.name = 'marked-pitch';
     scene.add(group);
 
-    // Mown stripes: alternate two dark-but-readable greens under the floodlights.
+    // Mown stripes: warm PS1 olive. Both stripes share one hue (~89deg) and differ only in
+    // lightness, so the alternating bands never read as blue-green against the floodlights.
+    const turfGrain = makeTurfGrainTexture();
+    const turfLight = L.unlitMaterial(0x4a6b2c, { map: turfGrain });
+    const turfDark = L.unlitMaterial(0x415e27, { map: turfGrain });
     const stripes = 10;
     const stripeLen = (P.halfLength * 2) / stripes;
     for (let i = 0; i < stripes; i++) {
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(stripeLen + 0.02, P.halfWidth * 2),
-        L.unlitMaterial(i % 2 === 0 ? 0x1d6b47 : 0x1a5d3e)
+        i % 2 === 0 ? turfLight : turfDark
       );
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.set(-P.halfLength + stripeLen * (i + 0.5), 0.01, 0);
@@ -61,7 +98,7 @@
     // Runoff apron so the pitch never sits on a void at the edges.
     const apron = new THREE.Mesh(
       new THREE.PlaneGeometry(132, 104),
-      L.flatMaterial(0x123c2c)
+      L.flatMaterial(0x2a3819)
     );
     apron.rotation.x = -Math.PI / 2;
     apron.position.y = -0.04;
@@ -221,12 +258,12 @@
       }
     });
 
-    const hemi = new THREE.HemisphereLight(0xbcd4ff, 0x1c4935, 0.95);
+    const hemi = new THREE.HemisphereLight(0xbcd4ff, 0x25331a, 0.95);
     scene.add(hemi);
     const key = new THREE.DirectionalLight(0xfff2d0, 2.35);
     key.position.set(-28, 54, 34);
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0x9fd0ff, 1.15);
+    const fill = new THREE.DirectionalLight(0xffd9a0, 0.85);
     fill.position.set(36, 46, -38);
     scene.add(fill);
     return group;
