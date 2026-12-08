@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Floodlight '98 — Night League Soccer</title>
+<style>
+  :root {
+    --ink: #07101c;
+    --paper: #f4f7ff;
+    --teal: #2ad3bb;
+    --crimson: #ff4a5b;
+    --gold: #ffd35c;
+    --plate: rgba(6, 14, 26, 0.88);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #050914; color: var(--paper);
+    font-family: "Courier New", Consolas, monospace;
+    -webkit-font-smoothing: none;
+    user-select: none;
+  }
+  #screen { position: fixed; inset: 0; overflow: hidden; }
+  #scene { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  #hud { position: absolute; inset: 0; pointer-events: none; }
+
+  /* ---- scoreboard ---- */
+  #scoreboard {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: stretch; gap: 0;
+    background: var(--plate); border: 3px solid #cfe4ff; border-bottom-width: 5px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.55), 0 0 24px rgba(42,211,187,.18);
+    white-space: nowrap;
+  }
+  .team-block { display: flex; align-items: center; gap: 8px; padding: 6px 12px; }
+  .chip { width: 12px; height: 26px; border: 2px solid rgba(255,255,255,.7); flex: none; }
+  .chip.home { background: var(--teal); }
+  .chip.away { background: var(--crimson); }
+  .team-name { font-weight: 700; font-size: clamp(12px, 2.05vw, 28px); letter-spacing: 1px; text-transform: uppercase; }
+  #score {
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(22px, 3.9vw, 52px); font-weight: 700; line-height: 1;
+    padding: 4px 12px; background: #0d2233; border-left: 3px solid #cfe4ff; border-right: 3px solid #cfe4ff;
+    color: var(--gold); letter-spacing: 2px; text-shadow: 0 3px 0 #000;
+  }
+  #clock {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 4px 12px; min-width: clamp(74px, 9vw, 130px); border-left: 3px solid #cfe4ff;
+  }
+  #clock-label { font-size: clamp(7px, .85vw, 11px); letter-spacing: 2px; color: #9bb8d6; }
+  #clock-value { font-size: clamp(18px, 3.05vw, 42px); font-weight: 700; line-height: 1.05; color: #fff; text-shadow: 0 3px 0 #000; }
+
+  /* ---- meters ---- */
+  #meters {
+    position: absolute; left: 16px; bottom: 16px; width: clamp(150px, 20vw, 280px);
+    background: var(--plate); border: 2px solid #7d9cbd; padding: 8px 10px;
+  }
+  .meter-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .meter-label { font-size: clamp(8px, 1vw, 13px); font-weight: 700; letter-spacing: 1px; width: 52px; color: #c9dcf2; }
+  .meter-track { flex: 1; height: 12px; background: #14283c; border: 2px solid #6f8dae; position: relative; }
+  .meter-fill { position: absolute; inset: 0 auto 0 0; width: 100%; transition: width .08s linear; }
+  #stamina-fill { background: repeating-linear-gradient(90deg, #37d98f 0 8px, #2bb875 8px 10px); }
+  #power-fill { background: repeating-linear-gradient(90deg, #ffd35c 0 8px, #f39b2c 8px 10px); width: 0%; }
+  #meter-note { font-size: clamp(7px, .85vw, 11px); color: #8fa9c6; letter-spacing: 1px; margin-top: 5px; }
+
+  /* ---- controls strip ---- */
+  #controls-strip {
+    position: absolute; right: 16px; bottom: 16px; text-align: right;
+    background: var(--plate); border: 2px solid #7d9cbd; padding: 7px 10px;
+    font-size: clamp(8px, 1.02vw, 13px); line-height: 1.6; color: #d7e6f8;
+  }
+  #controls-strip b { color: var(--gold); }
+
+  /* ---- banner ---- */
+  #banner {
+    position: absolute; top: 31%; left: 50%; transform: translate(-50%, -50%) scale(1);
+    text-align: center; opacity: 0; transition: opacity .12s linear;
+    font-weight: 700; text-transform: uppercase;
+    font-size: clamp(26px, 6.2vw, 88px); letter-spacing: 3px;
+    color: #fff; text-shadow: 0 5px 0 #000, 0 0 26px rgba(255,211,92,.55);
+  }
+  #banner.show { opacity: 1; }
+  #banner-sub { display: block; font-size: .36em; letter-spacing: 5px; color: var(--gold); margin-top: 8px; }
+
+  /* ---- overlays ---- */
+  .overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, rgba(8,20,38,.72), rgba(2,6,14,.94));
+    pointer-events: auto; padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .panel {
+    width: min(760px, 94vw); max-height: 94vh; overflow: auto;
+    background: linear-gradient(180deg, rgba(13,34,51,.97), rgba(6,16,28,.98));
+    border: 4px solid #d7e9ff; box-shadow: 0 10px 0 rgba(0,0,0,.6), 0 0 60px rgba(42,211,187,.16);
+    padding: clamp(14px, 3vw, 34px); text-align: center;
+  }
+  .title {
+    margin: 0; font-size: clamp(34px, 7.6vw, 92px); line-height: .95; letter-spacing: 2px;
+    color: var(--gold); text-shadow: 0 6px 0 #6b3b12, 0 10px 0 #000; text-transform: uppercase;
+  }
+  .tagline { margin: 10px 0 2px; font-size: clamp(10px, 1.6vw, 18px); letter-spacing: 5px; color: var(--teal); }
+  .teams-line { margin: 16px 0; font-size: clamp(13px, 2.1vw, 24px); font-weight: 700; letter-spacing: 1px; }
+  .teams-line .h { color: var(--teal); } .teams-line .a { color: var(--crimson); }
+  .teams-line .vs { color: #7f9ab8; margin: 0 10px; }
+  .help-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px;
+    text-align: left; margin: 14px auto 18px; max-width: 620px;
+    font-size: clamp(10px, 1.35vw, 15px); color: #d8e6f7;
+  }
+  .help-grid div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #37536f; padding-bottom: 3px; }
+  .help-grid kbd { background: #1b3852; border: 1px solid #6f92b5; border-bottom-width: 3px; padding: 1px 6px; color: var(--gold); font-family: inherit; font-weight: 700; }
+  .btn {
+    pointer-events: auto; cursor: pointer; font-family: inherit; font-weight: 700; text-transform: uppercase;
+    font-size: clamp(15px, 2.4vw, 26px); letter-spacing: 2px; color: #05131b;
+    background: var(--gold); border: 3px solid #fff3c4; border-bottom-width: 7px;
+    padding: 10px 30px; margin: 4px; box-shadow: 0 5px 0 rgba(0,0,0,.5);
+    transition: transform .08s ease, filter .08s ease;
+  }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+  .btn:active { transform: translateY(3px); border-bottom-width: 3px; }
+  .btn.secondary { background: #2ad3bb; border-color: #bff7ec; }
+  .footnote { margin-top: 12px; font-size: clamp(9px, 1.15vw, 13px); color: #8fa9c6; letter-spacing: 1px; }
+  #fulltime-score { font-size: clamp(30px, 6vw, 72px); font-weight: 700; color: var(--gold); margin: 6px 0; text-shadow: 0 4px 0 #000; }
+  #fulltime-result { font-size: clamp(13px, 2vw, 22px); letter-spacing: 2px; margin: 6px 0 14px; }
+</style>
+</head>
+<body>
+<div id="screen">
+  <canvas id="scene"></canvas>
+  <div id="hud">
+    <div id="scoreboard">
+      <div class="team-block"><span class="chip home"></span><span class="team-name" id="home-name">GARUDA CITY</span></div>
+      <div id="score">0 - 0</div>
+      <div class="team-block"><span class="team-name" id="away-name">BANTENG ROVERS</span><span class="chip away"></span></div>
+      <div id="clock"><span id="clock-label">MATCH CLOCK</span><span id="clock-value">00:00</span></div>
+    </div>
+
+    <div id="meters">
+      <div class="meter-row"><span class="meter-label">STAMINA</span><div class="meter-track"><div class="meter-fill" id="stamina-fill"></div></div></div>
+      <div class="meter-row"><span class="meter-label">POWER</span><div class="meter-track"><div class="meter-fill" id="power-fill"></div></div></div>
+      <div id="meter-note">ACTIVE: GARUDA CITY #7</div>
+    </div>
+
+    <div id="controls-strip">
+      <div><b>WASD</b> move &nbsp; <b>SHIFT</b> sprint</div>
+      <div><b>J / SPACE</b> pass or tackle &nbsp; <b>K / X</b> hold to shoot</div>
+      <div><b>L / TAB</b> switch player</div>
+    </div>
+
+    <div id="banner"><span id="banner-main">GOAL!</span><span id="banner-sub"></span></div>
+
+    <div class="overlay show" id="title-overlay">
+      <div class="panel">
+        <h1 class="title">Floodlight '98</h1>
+        <div class="tagline">NIGHT LEAGUE &middot; 7-A-SIDE &middot; 90 MINUTES</div>
+        <div class="teams-line"><span class="h">GARUDA CITY</span><span class="vs">VS</span><span class="a">BANTENG ROVERS</span></div>
+        <div class="help-grid">
+          <div><span>Move / run</span><span><kbd>W A S D</kbd> or <kbd>ARROWS</kbd></span></div>
+          <div><span>Sprint (uses stamina)</span><span><kbd>SHIFT</kbd></span></div>
+          <div><span>Pass / tackle</span><span><kbd>J</kbd> <kbd>Z</kbd> <kbd>SPACE</kbd></span></div>
+          <div><span>Shoot (hold to charge)</span><span><kbd>K</kbd> <kbd>X</kbd></span></div>
+          <div><span>Switch player</span><span><kbd>L</kbd> <kbd>C</kbd> <kbd>TAB</kbd></span></div>
+          <div><span>Aim passes</span><span><kbd>MOUSE</kbd> (optional)</span></div>
+        </div>
+        <button class="btn" id="kickoff-btn">Kick Off</button>
+        <div class="footnote">First to more goals when the clock hits 90:00. Wave the mouse to aim, hold shoot for power.</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="fulltime-overlay">
+      <div class="panel">
+        <h1 class="title">Full Time</h1>
+        <div id="fulltime-score">0 - 0</div>
+        <div id="fulltime-result">DRAW</div>
+        <button class="btn" id="restart-btn">Play Again</button>
+        <div class="footnote">Floodlight '98 &middot; Night League</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/config.js"></script>
+<script src="src/look.js"></script>
+<script src="src/pitch.js"></script>
+<script src="src/players.js"></script>
+<script src="src/ball-physics.js"></script>
+<script src="src/ai.js"></script>
+<script src="src/input.js"></script>
+<script src="src/camera.js"></script>
+<script src="src/crowd-audio.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/match.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
