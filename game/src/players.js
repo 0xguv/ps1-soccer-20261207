@@ -23,7 +23,7 @@
     return { x: team.side * (46 - 55 * slot.a), z: slot.z, role: slot.role };
   }
 
-  function makeNumberTexture(number, kitHex) {
+  function makeNumberTexture(number) {
     const canvas = global.document.createElement('canvas');
     canvas.width = 96;
     canvas.height = 96;
@@ -34,10 +34,10 @@
     ctx.lineWidth = 5;
     ctx.strokeRect(4, 4, 88, 88);
     ctx.fillStyle = '#f7fbff';
-    ctx.font = 'bold 62px "Courier New", monospace';
+    ctx.font = 'bold ' + (String(number).length > 1 ? 54 : 62) + 'px "Courier New", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(number + 1), 48, 52);
+    ctx.fillText(String(number), 48, 52);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.LinearSRGBColorSpace;
     texture.minFilter = THREE.LinearFilter;
@@ -49,7 +49,7 @@
     const team = C.TEAMS[teamIndex];
     const slot = formationSlot(teamIndex, index);
     const keeper = slot.role === 'GK';
-    const kitHex = keeper ? (teamIndex === 0 ? 0xffd35c : 0x6fd7ff) : team.kit;
+    const kitHex = keeper ? (team.keeper || (teamIndex === 0 ? 0xffd35c : 0x6fd7ff)) : team.kit;
     const skin = team.skin[index % team.skin.length];
 
     const group = new THREE.Group();
@@ -80,11 +80,25 @@
     hair.position.set(0.0, 3.12, 0);
     group.add(hair);
 
-    const numberTex = makeNumberTexture(index, kitHex);
-    const shirtNum = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: numberTex }));
+    // Numbers on all four sides of the chunky torso: the broadcast camera looks down
+    // from +z, so a single side-facing decal would only ever show edge-on.
+    const numberTex = makeNumberTexture(index + 1);
+    const numberMat = new THREE.MeshBasicMaterial({ map: numberTex });
+    const shirtNum = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), numberMat);
     shirtNum.rotation.y = Math.PI / 2;
-    shirtNum.position.set(0.625, 2.05, 0);
+    shirtNum.position.set(0.626, 2.05, 0);
     group.add(shirtNum);
+    const shirtNumLeft = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), numberMat);
+    shirtNumLeft.rotation.y = -Math.PI / 2;
+    shirtNumLeft.position.set(-0.626, 2.05, 0);
+    group.add(shirtNumLeft);
+    const shirtNumNear = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), numberMat);
+    shirtNumNear.position.set(0, 2.05, 0.401);
+    group.add(shirtNumNear);
+    const shirtNumFar = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), numberMat);
+    shirtNumFar.rotation.y = Math.PI;
+    shirtNumFar.position.set(0, 2.05, -0.401);
+    group.add(shirtNumFar);
 
     function limb(side, isLeg) {
       const pivot = new THREE.Group();
@@ -132,8 +146,16 @@
     const player = {
       team: teamIndex,
       index: index,
+      name: 'Player ' + (index + 1),
       role: slot.role,
+      formationRole: slot.role,
       number: index + 1,
+      squadEntry: null,
+      kitMat: kitMat,
+      shortsMat: shortsMat,
+      sockMat: sockMat,
+      shirtNum: shirtNum,
+      numberTex: numberTex,
       group: group,
       shadow: shadow,
       ring: ring,
@@ -168,6 +190,34 @@
       away.push(createPlayer(scene, 1, i));
     }
     return { home: home, away: away, all: home.concat(away) };
+  }
+
+  // Re-skin a whole side when the cup opponent changes; the base meshes are built once.
+  // meta may be a squads.js team entry, so away kits follow the round's opponent.
+  function recolorTeam(players, teamIndex, meta) {
+    const team = meta || C.TEAMS[teamIndex];
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i];
+      const keeper = p.index === 0;
+      p.kitMat.color.setHex(keeper ? (team.keeper || (teamIndex === 0 ? 0xffd35c : 0x6fd7ff)) : team.kit);
+      p.shortsMat.color.setHex(keeper ? 0x27394a : team.shorts);
+      p.sockMat.color.setHex(team.socks);
+    }
+  }
+
+  // A substitution swaps identity on the same 3D body, including the visible shirt number.
+  function setPlayerIdentity(player, entry) {
+    if (!player || !entry) return;
+    player.name = entry.name;
+    player.number = entry.number;
+    player.role = entry.role;
+    player.squadEntry = { name: entry.name, number: entry.number, role: entry.role };
+    if (player.numberTex) player.numberTex.dispose();
+    player.numberTex = makeNumberTexture(entry.number);
+    if (player.shirtNum) {
+      player.shirtNum.material.map = player.numberTex;
+      player.shirtNum.material.needsUpdate = true;
+    }
   }
 
   function setSelected(player, selected) {
@@ -232,6 +282,9 @@
     formationSlot: formationSlot,
     createPlayer: createPlayer,
     createTeams: createTeams,
+    recolorTeam: recolorTeam,
+    setPlayerIdentity: setPlayerIdentity,
+    makeNumberTexture: makeNumberTexture,
     setSelected: setSelected,
     triggerKick: triggerKick,
     triggerTackle: triggerTackle,

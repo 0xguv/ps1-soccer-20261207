@@ -42,6 +42,22 @@
     return Math.hypot(a.x - b.x, a.z - b.z);
   }
 
+  // Home reads the tactics board; away reads the current cup round's AI profile.
+  function profileFor(match, player) {
+    const base = { speed: 1, reaction: 1, pressCount: 2, accuracy: 1 };
+    if (!match) return base;
+    if (player.team === 0) {
+      const tactics = match.tactics;
+      return tactics && tactics.profile ? tactics.profile() : base;
+    }
+    const round = match.cup && match.cup.current ? match.cup.current() : null;
+    return (round && round.ai) || base;
+  }
+
+  function aiSpeed(match, player, speed) {
+    return speed * profileFor(match, player).speed;
+  }
+
   function attackDirection(team) {
     return -C.TEAMS[team].side; // team 0 pushes +x, team 1 pushes -x
   }
@@ -95,14 +111,16 @@
     owner.passCooldown = PL.passCooldown;
     FL.Players.triggerKick(owner, false);
     if (match.audio) match.audio.kick(0.75);
+    if (match.registerPass) match.registerPass(owner, target);
     return true;
   }
 
   function aiShoot(match, owner) {
     const goal = goalCenter(owner.team);
     const dist = Math.hypot(goal.x - owner.pos.x, goal.z - owner.pos.z);
-    const power = Math.min(1, 0.45 + (26 - dist) / 28);
-    const aimZ = Math.max(-3.4, Math.min(3.4, goal.z + (Math.random() - 0.5) * 2.6));
+    const accuracy = profileFor(match, owner).accuracy;
+    const power = Math.min(1, 0.45 + (26 - dist) / 28 + (accuracy - 1) * 0.05);
+    const aimZ = Math.max(-3.4, Math.min(3.4, goal.z + (Math.random() - 0.5) * 2.6 / accuracy));
     const dx = goal.x - owner.pos.x;
     const dz = aimZ - owner.pos.z;
     owner.facing = Math.atan2(dz, dx);
@@ -113,6 +131,7 @@
     FL.Players.triggerKick(owner, true);
     if (match.audio) match.audio.kick(1.0);
     if (match.crowd) match.crowd.excite(0.45);
+    if (match.registerShot) match.registerShot(owner.team, owner, Math.cos(owner.facing), Math.sin(owner.facing), owner.pos);
   }
 
   function updateKeeper(match, keeper, dt) {
@@ -124,13 +143,13 @@
     const threat = !ball.owner || ball.owner.team !== keeper.team;
     const dx = goalX - keeper.pos.x;
     const dz = targetZ - keeper.pos.z;
-    const speed = PL.walkSpeed * (incoming && threat ? 1.2 : 0.68);
+    const speed = aiSpeed(match, keeper, PL.walkSpeed * (incoming && threat ? 1.2 : 0.68));
     movePlayer(keeper, dx * 0.16 + (side < 0 ? 0.03 : -0.03), dz * 0.16, speed, dt);
 
     if (threat && incoming && distance(keeper.pos, ball.pos) < 7.5 && ball.pos.y < 2.4) {
       const d = distance(keeper.pos, ball.pos);
       keeper.dive = Math.max(keeper.dive, Math.min(1, (7.5 - d) / 5));
-      movePlayer(keeper, ball.pos.x - keeper.pos.x, ball.pos.z - keeper.pos.z, PL.walkSpeed * 1.7, dt);
+      movePlayer(keeper, ball.pos.x - keeper.pos.x, ball.pos.z - keeper.pos.z, aiSpeed(match, keeper, PL.walkSpeed * 1.7), dt);
     }
     if (ball.owner === keeper && keeper.passCooldown <= 0) {
       aiPass(match, keeper);
@@ -139,17 +158,22 @@
 
   function chaseFreeBall(match, player, dt) {
     const ball = match.ball;
-    return movePlayer(player, ball.pos.x - player.pos.x, ball.pos.z - player.pos.z, PL.walkSpeed * 1.08, dt);
+    return movePlayer(player, ball.pos.x - player.pos.x, ball.pos.z - player.pos.z, aiSpeed(match, player, PL.walkSpeed * 1.08), dt);
   }
 
   function supportRun(match, player, owner, dt) {
     const dir = attackDirection(player.team);
-    const targetX = owner.pos.x + dir * 13 + (player.index % 3) * 2.2;
+    const profile = profileFor(match, player);
+    const push = profile.push || 0;
+    const runners = profile.runners === undefined ? 99 : profile.runners;
+    // Attack sends more men beyond the ball; Defend leaves the back men holding shape.
+    let targetX = owner.pos.x + dir * (13 + push * 4) + (player.index % 3) * 2.2;
+    if (player.index > runners + 1) targetX = owner.pos.x - dir * 6;
     const spread = player.team === 0 ? [ -13, 13, -5, 5, -18, 18, 0 ] : [ 13, -13, 5, -5, 18, -18, 0 ];
     const targetZ = spread[player.index] * 0.75 + owner.pos.z * 0.25;
     const dx = targetX - player.pos.x;
     const dz = targetZ - player.pos.z;
-    const moving = movePlayer(player, dx, dz, PL.walkSpeed * 0.92, dt);
+    const moving = movePlayer(player, dx, dz, aiSpeed(match, player, PL.walkSpeed * 0.92), dt);
     if (moving < 0.8 && owner.passCooldown <= 0 && Math.random() < dt * 0.35) {
       player.facing = Math.atan2(owner.pos.z - player.pos.z, owner.pos.x - player.pos.x);
     }
@@ -166,24 +190,33 @@
     }
     if (!target) return;
     const dir = attackDirection(player.team);
-    const tx = target.pos.x - dir * 2.0;
+    const line = (profileFor(match, player).line || 0) * 36;
+    const tx = target.pos.x - dir * 2.0 + dir * line;
     const tz = target.pos.z * 0.85;
-    movePlayer(player, tx - player.pos.x, tz - player.pos.z, PL.walkSpeed * 0.87, dt);
+    movePlayer(player, tx - player.pos.x, tz - player.pos.z, aiSpeed(match, player, PL.walkSpeed * 0.87), dt);
   }
 
   function tryTackle(match, defender, owner) {
-    if (defender.tackleCooldown > 0) return;
+    if (defender.tackleCooldown > 0) return false;
     const d = distance(defender.pos, owner.pos);
-    if (d > PL.tackleReach) return;
+    if (d > PL.tackleReach) return false;
     FL.Players.triggerTackle(defender);
     if (match.audio) match.audio.thump(0.7);
     const staminaEdge = (defender.stamina - owner.stamina) / 200;
     const chance = 0.42 + staminaEdge + Math.random() * 0.22;
-    if (chance > 0.56 && owner.role !== 'GK') {
+    const won = chance > 0.56 && owner.role !== 'GK';
+    // A late challenge from behind sometimes gives away a free kick.
+    const foul = !won && Math.random() < (owner.role === 'GK' ? 0.05 : 0.22);
+    if (match.recordTackle) match.recordTackle(defender.team, defender, won, foul, owner);
+    if (won) {
       FL.BallPhysics.attachBall(match.ball, defender);
+      if (match.ball) match.ball.assistBy = null;
       owner.facing = Math.atan2(defender.pos.z - owner.pos.z, defender.pos.x - owner.pos.x);
       if (match.crowd) match.crowd.excite(0.32);
+    } else if (foul && match.awardFoul) {
+      match.awardFoul(defender.team, owner, defender);
     }
+    return won;
   }
 
   function updateAI(match, dt) {
@@ -201,7 +234,7 @@
         continue;
       }
       if (match.phase !== 'play') {
-        movePlayer(player, player.home.x - player.pos.x, player.home.z - player.pos.z, PL.walkSpeed * 0.6, dt);
+        movePlayer(player, player.home.x - player.pos.x, player.home.z - player.pos.z, aiSpeed(match, player, PL.walkSpeed * 0.6), dt);
         continue;
       }
 
@@ -210,16 +243,17 @@
         const goal = goalCenter(player.team);
         const close = Math.hypot(goal.x - player.pos.x, goal.z - player.pos.z);
         const press = pressureOn(player, all);
-        if (close < 27 && press > 4.5 && player.passCooldown <= 0 && Math.random() < dt * 1.6) {
+        const reaction = profileFor(match, player).reaction;
+        if (close < 27 && press > 4.5 && player.passCooldown <= 0 && Math.random() < dt * 1.6 * reaction) {
           aiShoot(match, player);
-        } else if (press < 5.5 && player.passCooldown <= 0 && Math.random() < dt * 3.2) {
+        } else if (press < 5.5 && player.passCooldown <= 0 && Math.random() < dt * 3.2 * reaction) {
           aiPass(match, player);
         } else {
           const targetZ = Math.max(-P.halfWidth + 6, Math.min(P.halfWidth - 6, goal.z * 0.2 + player.pos.z * 0.35));
           const sprint = press < 7 && player.stamina > 20;
           if (sprint) player.stamina = Math.max(0, player.stamina - PL.staminaDrain * 0.65 * dt);
           else player.stamina = Math.min(PL.staminaMax, player.stamina + PL.staminaRegen * 0.6 * dt);
-          movePlayer(player, dir, (targetZ - player.pos.z) * 0.09, PL.walkSpeed * (sprint ? 1.28 : 0.95), dt);
+          movePlayer(player, dir, (targetZ - player.pos.z) * 0.09, aiSpeed(match, player, PL.walkSpeed * (sprint ? 1.28 : 0.95)), dt);
         }
         continue;
       }
@@ -237,10 +271,10 @@
           if (other.team !== player.team || other.role === 'GK') continue;
           if (distance(other.pos, owner.pos) < distance(player.pos, owner.pos)) rank++;
         }
-        if (rank < 2) {
+        if (rank < profileFor(match, player).pressCount) {
           const sprint = player.stamina > 15;
           if (sprint) player.stamina = Math.max(0, player.stamina - PL.staminaDrain * 0.7 * dt);
-          movePlayer(player, owner.pos.x - player.pos.x, owner.pos.z - player.pos.z, PL.walkSpeed * (sprint ? 1.22 : 0.95), dt);
+          movePlayer(player, owner.pos.x - player.pos.x, owner.pos.z - player.pos.z, aiSpeed(match, player, PL.walkSpeed * (sprint ? 1.22 : 0.95)), dt);
           tryTackle(match, player, owner);
         } else {
           markOpponent(match, player, dt);
@@ -289,6 +323,7 @@
     goalCenter: goalCenter,
     aiPass: aiPass,
     aiShoot: aiShoot,
-    distance: distance
+    distance: distance,
+    profileFor: profileFor
   };
 })(window);

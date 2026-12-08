@@ -1,57 +1,155 @@
-/* hud.js — screen flow (title, match, full time) and an event-driven HUD: callers push state in
-   when it changes; this file never polls gameplay internals. */
+/* hud.js — screen flow (title, tactics, match, full-time report) and an event-driven HUD:
+   callers push state in when it changes; this file never polls gameplay internals. */
 (function (global) {
   'use strict';
   const FL = global.FL98 || (global.FL98 = {});
   const C = FL.Config;
   const doc = global.document;
 
-  function createHUD(handlers) {
+  function esc(text) {
+    return FL.Commentary ? FL.Commentary.escapeText(text) : String(text);
+  }
+
+  function badge(meta, size) {
+    return FL.Badges && meta ? FL.Badges.svg(meta, size) : '';
+  }
+
+  function createHUD(handlers, deps) {
+    handlers = handlers || {};
+    deps = deps || {};
     const el = {
       score: doc.getElementById('score'),
       clock: doc.getElementById('clock-value'),
       stamina: doc.getElementById('stamina-fill'),
       power: doc.getElementById('power-fill'),
       note: doc.getElementById('meter-note'),
+      subs: doc.getElementById('subs-left'),
       homeName: doc.getElementById('home-name'),
       awayName: doc.getElementById('away-name'),
+      homeBadge: doc.getElementById('home-badge'),
+      awayBadge: doc.getElementById('away-badge'),
+      homeMini: doc.getElementById('home-mini'),
+      awayMini: doc.getElementById('away-mini'),
+      homeChip: doc.querySelector('.chip.home'),
+      awayChip: doc.querySelector('.chip.away'),
+      roundLabel: doc.getElementById('round-label'),
+      roundProgress: doc.getElementById('round-progress'),
+      halfLabel: doc.getElementById('half-label'),
       banner: doc.getElementById('banner'),
       bannerMain: doc.getElementById('banner-main'),
       bannerSub: doc.getElementById('banner-sub'),
       title: doc.getElementById('title-overlay'),
+      tactics: doc.getElementById('tactics-overlay'),
       fulltime: doc.getElementById('fulltime-overlay'),
+      titleRound: doc.getElementById('title-round'),
+      titleHome: doc.getElementById('title-home'),
+      titleAway: doc.getElementById('title-away'),
+      titleHomeBadge: doc.getElementById('title-home-badge'),
+      titleAwayBadge: doc.getElementById('title-away-badge'),
+      tacticsRound: doc.getElementById('tactics-round'),
+      tacticsOpponent: doc.getElementById('tactics-opponent'),
+      tacticsHomeBadge: doc.getElementById('tactics-home-badge'),
+      tacticsAwayBadge: doc.getElementById('tactics-away-badge'),
+      tacticsPitch: doc.getElementById('tactics-pitch'),
+      benchList: doc.getElementById('bench-list'),
+      tacticsSummary: doc.getElementById('tactics-summary'),
       ftScore: doc.getElementById('fulltime-score'),
-      ftResult: doc.getElementById('fulltime-result')
+      ftResult: doc.getElementById('fulltime-result'),
+      ftHomeBadge: doc.getElementById('ft-home-badge'),
+      ftAwayBadge: doc.getElementById('ft-away-badge'),
+      scorersHome: doc.getElementById('scorers-home'),
+      scorersAway: doc.getElementById('scorers-away'),
+      statTable: doc.getElementById('stat-table'),
+      shotHome: doc.getElementById('shotmap-home'),
+      shotAway: doc.getElementById('shotmap-away'),
+      shotHomeLabel: doc.getElementById('shotmap-home-label'),
+      shotAwayLabel: doc.getElementById('shotmap-away-label'),
+      ratingList: doc.getElementById('rating-list'),
+      nextRound: doc.getElementById('next-round-btn')
     };
-    el.homeName.textContent = C.TEAMS[0].name;
-    el.awayName.textContent = C.TEAMS[1].name;
 
+    let metas = [C.TEAMS[0], C.TEAMS[1]];
+    let board = { starters: [], bench: [] };
+    let bannerLeft = 0;
+
+    // --- buttons: every screen change is one explicit handler call ---
+    doc.getElementById('tactics-btn').addEventListener('click', function () {
+      global.__FL98_UNLOCK_AUDIO__ && global.__FL98_UNLOCK_AUDIO__();
+      handlers.onTactics && handlers.onTactics();
+    });
     doc.getElementById('kickoff-btn').addEventListener('click', function () {
       global.__FL98_UNLOCK_AUDIO__ && global.__FL98_UNLOCK_AUDIO__();
       handlers.onKickoff && handlers.onKickoff();
     });
-    doc.getElementById('restart-btn').addEventListener('click', function () {
+    el.nextRound.addEventListener('click', function () {
       global.__FL98_UNLOCK_AUDIO__ && global.__FL98_UNLOCK_AUDIO__();
-      handlers.onRestart && handlers.onRestart();
+      handlers.onNextRound && handlers.onNextRound();
     });
 
-    let bannerLeft = 0;
+    const optionButtons = Array.prototype.slice.call(doc.querySelectorAll('.opt[data-formation], .opt[data-mentality], .opt[data-pressing]'));
+    optionButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        let kind = null;
+        let value = null;
+        if (button.dataset.formation) { kind = 'formation'; value = button.dataset.formation; }
+        else if (button.dataset.mentality) { kind = 'mentality'; value = button.dataset.mentality; }
+        else if (button.dataset.pressing) { kind = 'pressing'; value = button.dataset.pressing; }
+        if (!kind || !deps.tactics) return;
+        deps.tactics.setOption(kind, value);
+        handlers.onTacticsChange && handlers.onTacticsChange(kind, value);
+        updateOptions();
+        renderTacticsBoard();
+      });
+    });
 
-    function setScore(home, away) {
-      el.score.textContent = home + ' - ' + away;
+    function setTeams(homeMeta, awayMeta) {
+      if (homeMeta) metas[0] = homeMeta;
+      if (awayMeta) metas[1] = awayMeta;
+      el.homeName.textContent = metas[0].name;
+      el.awayName.textContent = metas[1].name;
+      el.titleHome.textContent = metas[0].name;
+      el.titleAway.textContent = metas[1].name;
+      el.tacticsOpponent.textContent = metas[1].name;
+      el.shotHomeLabel.textContent = metas[0].name;
+      el.shotAwayLabel.textContent = metas[1].name;
+      el.homeBadge.innerHTML = badge(metas[0], 24);
+      el.awayBadge.innerHTML = badge(metas[1], 24);
+      el.titleHomeBadge.innerHTML = badge(metas[0], 30);
+      el.titleAwayBadge.innerHTML = badge(metas[1], 30);
+      el.tacticsHomeBadge.innerHTML = badge(metas[0], 26);
+      el.tacticsAwayBadge.innerHTML = badge(metas[1], 26);
+      el.ftHomeBadge.innerHTML = badge(metas[0], 38);
+      el.ftAwayBadge.innerHTML = badge(metas[1], 38);
+      if (el.homeChip) el.homeChip.style.background = metas[0].color || '#2ad3bb';
+      if (el.awayChip) el.awayChip.style.background = metas[1].color || '#ff4a5b';
     }
-    function setClock(text) {
-      el.clock.textContent = text;
+
+    function setRound(round, cup) {
+      if (!round) return;
+      el.roundLabel.textContent = round.label;
+      el.titleRound.textContent = round.label + '  ·  ' + (cup ? cup.progress() : '1 / 3');
+      el.tacticsRound.textContent = round.label;
+      el.roundProgress.textContent = cup ? cup.progress() : '1 / 3';
     }
-    function setStamina(ratio) {
-      el.stamina.style.width = Math.max(0, Math.min(1, ratio)) * 100 + '%';
+
+    function setHalf(text) { el.halfLabel.textContent = text; }
+
+    function setMini(shots, xg) {
+      shots = shots || [0, 0];
+      xg = xg || [0, 0];
+      el.homeMini.textContent = shots[0] + ' shots · ' + Number(xg[0]).toFixed(2) + ' xG';
+      el.awayMini.textContent = shots[1] + ' shots · ' + Number(xg[1]).toFixed(2) + ' xG';
     }
-    function setPower(ratio) {
-      el.power.style.width = Math.max(0, Math.min(1, ratio)) * 100 + '%';
+
+    function setScore(home, away) { el.score.textContent = home + ' - ' + away; }
+    function setClock(text) { el.clock.textContent = text; }
+    function setStamina(ratio) { el.stamina.style.width = Math.max(0, Math.min(1, ratio)) * 100 + '%'; }
+    function setPower(ratio) { el.power.style.width = Math.max(0, Math.min(1, ratio)) * 100 + '%'; }
+    function setActive(name, number, teamName) {
+      el.note.textContent = 'ACTIVE: ' + (teamName || '') + ' #' + number + ' ' + (name || '');
     }
-    function setActive(name, number) {
-      el.note.textContent = 'ACTIVE: ' + name + ' #' + number;
-    }
+    function setSubs(left) { el.subs.textContent = String(left); }
+
     function showBanner(main, sub, seconds) {
       el.bannerMain.textContent = main;
       el.bannerSub.textContent = sub || '';
@@ -68,29 +166,124 @@
         if (bannerLeft <= 0) hideBanner();
       }
     }
+
+    function updateOptions() {
+      if (!deps.tactics) return;
+      optionButtons.forEach(function (button) {
+        const on = button.dataset.formation ? deps.tactics.formation === button.dataset.formation
+          : (button.dataset.mentality ? deps.tactics.mentality === button.dataset.mentality
+            : deps.tactics.pressing === button.dataset.pressing);
+        button.classList.toggle('selected', !!on);
+      });
+      if (deps.tactics.description) el.tacticsSummary.textContent = deps.tactics.description();
+    }
+
+    function setBoardData(squad) {
+      board = squad || { starters: [], bench: [] };
+      renderTacticsBoard();
+    }
+
+    function renderTacticsBoard() {
+      updateOptions();
+      if (!el.tacticsPitch) return;
+      const slots = FL.Tactics.slots(0, deps.tactics);
+      let html = '';
+      for (let i = 0; i < slots.length; i++) {
+        const entry = board.starters[i] || { number: i + 1, name: 'Player ' + (i + 1) };
+        const left = Math.max(4, Math.min(96, (slots[i].x + 50) * 1));
+        const top = Math.max(6, Math.min(94, (slots[i].z + 32) / 64 * 100));
+        html += '<span class="tactics-dot' + (slots[i].role === 'GK' ? ' gk' : '') + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%" title="' + esc(entry.name) + '"><b>' + esc(entry.number) + '</b><small>' + esc(slots[i].role) + '</small></span>';
+      }
+      el.tacticsPitch.innerHTML = html;
+      const bench = board.bench || [];
+      el.benchList.innerHTML = bench.map(function (entry) {
+        return '<span class="bench-chip"><b>' + esc(entry.number) + '</b> ' + esc(entry.name) + ' ' + esc(entry.role) + '</span>';
+      }).join('');
+    }
+
     function showTitle() {
       el.title.classList.add('show');
+      el.tactics.classList.remove('show');
+      el.fulltime.classList.remove('show');
+    }
+    function showTactics() {
+      renderTacticsBoard();
+      el.title.classList.remove('show');
+      el.tactics.classList.add('show');
       el.fulltime.classList.remove('show');
     }
     function hideOverlays() {
       el.title.classList.remove('show');
+      el.tactics.classList.remove('show');
       el.fulltime.classList.remove('show');
-    }
-    function showFulltime(home, away) {
-      el.ftScore.textContent = home + ' - ' + away;
-      el.ftResult.textContent = home > away ? C.TEAMS[0].name + ' WIN' : (away > home ? C.TEAMS[1].name + ' WIN' : 'DRAW');
-      el.fulltime.classList.add('show');
     }
     function setPhase(phase) {
       if (phase === 'title') showTitle();
-      else if (phase === 'fulltime') { /* the full-time panel is shown with its result */ }
+      else if (phase === 'tactics') showTactics();
+      else if (phase === 'fulltime') { /* the report is shown with its own data */ }
       else hideOverlays();
     }
 
+    function renderStats(table) {
+      let max = 1;
+      (table || []).forEach(function (row) { max = Math.max(max, row.av || 0, row.bv || 0); });
+      el.statTable.innerHTML = (table || []).map(function (row) {
+        const hw = row.av > 0 ? Math.max(7, row.av / max * 100) : 0;
+        const aw = row.bv > 0 ? Math.max(7, row.bv / max * 100) : 0;
+        return '<div class="stat-row"><span class="stat-label">' + esc(row.label) + '</span>' +
+          '<span class="stat-bar home"><i style="width:' + hw.toFixed(1) + '%"></i></span>' +
+          '<span class="stat-val">' + esc(row.a) + '</span><span class="stat-val">' + esc(row.b) + '</span>' +
+          '<span class="stat-bar away"><i style="width:' + aw.toFixed(1) + '%"></i></span></div>';
+      }).join('');
+    }
+
+    function renderGoals(goals, team) {
+      const list = (goals && goals[team]) || [];
+      if (!list.length) return '<b>' + esc(metas[team].short) + '</b> — no goals';
+      return '<b>' + esc(metas[team].short) + '</b> ' + list.map(function (g) {
+        return esc(g.minute) + "' " + esc(g.scorer) + (g.assist ? ' (' + esc(g.assist) + ')' : '');
+      }).join(', ');
+    }
+
+    function renderShotMap(map, host) {
+      if (!host) return;
+      host.innerHTML = (map || []).map(function (shot) {
+        const cls = shot.goal ? 'goal' : (shot.saved ? 'saved' : (shot.onTarget ? '' : 'miss'));
+        return '<i class="shot-dot ' + cls + '" style="left:' + Number(shot.x).toFixed(1) + '%;top:' + Number(shot.y).toFixed(1) + '%" title="' + esc(shot.minute + "' " + shot.scorer) + '"></i>';
+      }).join('');
+    }
+
+    function showFulltime(report) {
+      report = report || {};
+      el.ftScore.textContent = (report.score || [0, 0]).join(' - ');
+      el.ftResult.textContent = report.message || 'DRAW';
+      el.nextRound.textContent = report.buttonLabel || 'Next Round';
+      el.scorersHome.innerHTML = renderGoals(report.goals, 0);
+      el.scorersAway.innerHTML = renderGoals(report.goals, 1);
+      renderStats(report.table);
+      const maps = report.shotMaps || [[], []];
+      renderShotMap(maps[0], el.shotHome);
+      renderShotMap(maps[1], el.shotAway);
+      const ratings = report.ratings || [];
+      el.ratingList.innerHTML = ratings.map(function (r) {
+        const motm = report.motm && r.name === report.motm.name && r.team === report.motm.team;
+        return '<span class="rating-item' + (motm ? ' motm' : '') + '">' +
+          (motm ? '★ ' : '') + '#' + esc(r.number) + ' ' + esc(r.name) + ' <b>' + Number(r.rating).toFixed(1) + '</b></span>';
+      }).join('');
+      el.title.classList.remove('show');
+      el.tactics.classList.remove('show');
+      el.fulltime.classList.add('show');
+    }
+
+    updateOptions();
     return {
+      setTeams: setTeams, setRound: setRound, setHalf: setHalf, setMini: setMini,
       setScore: setScore, setClock: setClock, setStamina: setStamina, setPower: setPower,
-      setActive: setActive, showBanner: showBanner, hideBanner: hideBanner, tick: tick,
-      showTitle: showTitle, showFulltime: showFulltime, hideOverlays: hideOverlays, setPhase: setPhase
+      setActive: setActive, setSubs: setSubs,
+      showBanner: showBanner, hideBanner: hideBanner, tick: tick,
+      setBoardData: setBoardData, renderTacticsBoard: renderTacticsBoard,
+      showTitle: showTitle, showTactics: showTactics, showFulltime: showFulltime,
+      hideOverlays: hideOverlays, setPhase: setPhase
     };
   }
 

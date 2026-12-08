@@ -28,29 +28,44 @@
 
   /* ---- scoreboard ---- */
   #scoreboard {
-    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-    display: flex; align-items: stretch; gap: 0;
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
     background: var(--plate); border: 3px solid #cfe4ff; border-bottom-width: 5px;
     box-shadow: 0 6px 0 rgba(0,0,0,.55), 0 0 24px rgba(42,211,187,.18);
     white-space: nowrap;
   }
-  .team-block { display: flex; align-items: center; gap: 8px; padding: 6px 12px; }
-  .chip { width: 12px; height: 26px; border: 2px solid rgba(255,255,255,.7); flex: none; }
+  #round-strip {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 2px 10px; border-bottom: 2px solid #466687;
+    font-size: clamp(8px, 1.05vw, 13px); letter-spacing: 2px; font-weight: 700;
+    background: #0a1c2e;
+  }
+  #round-label { color: var(--gold); }
+  #round-progress { color: #9bb8d6; }
+  #half-label { color: var(--teal); }
+  #score-row { display: flex; align-items: stretch; }
+  .team-block { display: flex; align-items: center; gap: 6px; padding: 4px 10px; }
+  .team-block.away { flex-direction: row; }
+  .chip { width: 10px; height: 24px; border: 2px solid rgba(255,255,255,.7); flex: none; }
   .chip.home { background: var(--teal); }
   .chip.away { background: var(--crimson); }
-  .team-name { font-weight: 700; font-size: clamp(12px, 2.05vw, 28px); letter-spacing: 1px; text-transform: uppercase; }
+  .badge-svg { flex: none; display: block; filter: drop-shadow(0 2px 0 rgba(0,0,0,.6)); }
+  .team-col { display: flex; flex-direction: column; align-items: stretch; gap: 1px; }
+  .team-name { font-weight: 700; font-size: clamp(11px, 1.85vw, 26px); letter-spacing: 1px; text-transform: uppercase; line-height: 1.1; }
+  .team-block.home .team-name { color: #8ff5e6; }
+  .team-block.away .team-name { color: #ff9ba5; }
+  .mini-stat { font-size: clamp(8px, 1.05vw, 13px); letter-spacing: 1px; color: #bcd2ea; }
   #score {
     display: flex; align-items: center; justify-content: center;
-    font-size: clamp(22px, 3.9vw, 52px); font-weight: 700; line-height: 1;
-    padding: 4px 12px; background: #0d2233; border-left: 3px solid #cfe4ff; border-right: 3px solid #cfe4ff;
+    font-size: clamp(21px, 3.5vw, 48px); font-weight: 700; line-height: 1;
+    padding: 4px 11px; background: #0d2233; border-left: 3px solid #cfe4ff; border-right: 3px solid #cfe4ff;
     color: var(--gold); letter-spacing: 2px; text-shadow: 0 3px 0 #000;
   }
   #clock {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 4px 12px; min-width: clamp(74px, 9vw, 130px); border-left: 3px solid #cfe4ff;
+    padding: 4px 10px; min-width: clamp(68px, 8vw, 120px); border-left: 3px solid #cfe4ff;
   }
   #clock-label { font-size: clamp(7px, .85vw, 11px); letter-spacing: 2px; color: #9bb8d6; }
-  #clock-value { font-size: clamp(18px, 3.05vw, 42px); font-weight: 700; line-height: 1.05; color: #fff; text-shadow: 0 3px 0 #000; }
+  #clock-value { font-size: clamp(17px, 2.9vw, 40px); font-weight: 700; line-height: 1.05; color: #fff; text-shadow: 0 3px 0 #000; }
 
   /* ---- meters ---- */
   #meters {
@@ -73,12 +88,34 @@
   }
   #controls-strip b { color: var(--gold); }
 
+  /* ---- commentary ticker + momentum ---- */
+  #ticker {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    width: min(560px, 40vw); min-width: 240px;
+    background: var(--plate); border: 2px solid #7d9cbd;
+    padding: 4px 8px 6px;
+  }
+  #momentum-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .mom-label { font-size: clamp(7px, .9vw, 11px); font-weight: 700; letter-spacing: 1px; width: 62px; overflow: hidden; text-overflow: ellipsis; }
+  #mom-home-label { color: #8ff5e6; text-align: right; }
+  #mom-away-label { color: #ff9ba5; }
+  #momentum-track { flex: 1; display: flex; height: 10px; border: 2px solid #8eaac8; background: #16283a; overflow: hidden; }
+  #mom-home { width: 50%; background: repeating-linear-gradient(90deg, #2ad3bb 0 7px, #1ba995 7px 9px); }
+  #mom-away { width: 50%; background: repeating-linear-gradient(90deg, #e0384a 0 7px, #ab2433 7px 9px); }
+  #commentary-lines { display: flex; flex-direction: column; gap: 2px; }
+  .tick-line { display: flex; gap: 6px; font-size: clamp(9px, 1.08vw, 14px); line-height: 1.25; color: #a9c2dd; }
+  .tick-line.latest { color: #fff; font-weight: 700; }
+  .tick-line.goal .tick-text { color: var(--gold); }
+  .tick-line.warn .tick-text { color: #ff9ba5; }
+  .tick-minute { color: #7fa8cc; flex: none; width: 26px; text-align: right; }
+  .tick-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   /* ---- banner ---- */
   #banner {
-    position: absolute; top: 31%; left: 50%; transform: translate(-50%, -50%) scale(1);
+    position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%) scale(1);
     text-align: center; opacity: 0; transition: opacity .12s linear;
     font-weight: 700; text-transform: uppercase;
-    font-size: clamp(26px, 6.2vw, 88px); letter-spacing: 3px;
+    font-size: clamp(24px, 5.8vw, 82px); letter-spacing: 3px;
     color: #fff; text-shadow: 0 5px 0 #000, 0 0 26px rgba(255,211,92,.55);
   }
   #banner.show { opacity: 1; }
@@ -88,43 +125,122 @@
   .overlay {
     position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
     background: radial-gradient(circle at 50% 40%, rgba(8,20,38,.72), rgba(2,6,14,.94));
-    pointer-events: auto; padding: 16px;
+    pointer-events: auto; padding: 12px;
   }
   .overlay.show { display: flex; }
   .panel {
-    width: min(760px, 94vw); max-height: 94vh; overflow: auto;
+    width: min(760px, 94vw); max-height: 96vh; overflow: auto;
     background: linear-gradient(180deg, rgba(13,34,51,.97), rgba(6,16,28,.98));
     border: 4px solid #d7e9ff; box-shadow: 0 10px 0 rgba(0,0,0,.6), 0 0 60px rgba(42,211,187,.16);
-    padding: clamp(14px, 3vw, 34px); text-align: center;
+    padding: clamp(12px, 2.6vw, 30px); text-align: center;
   }
+  .panel.wide { width: min(920px, 97vw); }
   .title {
-    margin: 0; font-size: clamp(34px, 7.6vw, 92px); line-height: .95; letter-spacing: 2px;
+    margin: 0; font-size: clamp(30px, 6.8vw, 84px); line-height: .95; letter-spacing: 2px;
     color: var(--gold); text-shadow: 0 6px 0 #6b3b12, 0 10px 0 #000; text-transform: uppercase;
   }
-  .tagline { margin: 10px 0 2px; font-size: clamp(10px, 1.6vw, 18px); letter-spacing: 5px; color: var(--teal); }
-  .teams-line { margin: 16px 0; font-size: clamp(13px, 2.1vw, 24px); font-weight: 700; letter-spacing: 1px; }
-  .teams-line .h { color: var(--teal); } .teams-line .a { color: var(--crimson); }
-  .teams-line .vs { color: #7f9ab8; margin: 0 10px; }
-  .help-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px;
-    text-align: left; margin: 14px auto 18px; max-width: 620px;
-    font-size: clamp(10px, 1.35vw, 15px); color: #d8e6f7;
+  .title.small { font-size: clamp(22px, 3.6vw, 44px); text-shadow: 0 4px 0 #6b3b12, 0 7px 0 #000; }
+  .tagline { margin: 8px 0 2px; font-size: clamp(9px, 1.45vw, 17px); letter-spacing: 4px; color: var(--teal); }
+  .tagline .badge-svg { vertical-align: middle; margin: 0 6px; }
+  .round-chip {
+    display: inline-block; margin: 6px 0 2px; padding: 3px 12px;
+    background: #123450; border: 2px solid var(--gold); color: var(--gold);
+    font-size: clamp(10px, 1.5vw, 18px); font-weight: 700; letter-spacing: 3px;
   }
-  .help-grid div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #37536f; padding-bottom: 3px; }
-  .help-grid kbd { background: #1b3852; border: 1px solid #6f92b5; border-bottom-width: 3px; padding: 1px 6px; color: var(--gold); font-family: inherit; font-weight: 700; }
+  .teams-line { margin: 12px 0; font-size: clamp(12px, 2vw, 23px); font-weight: 700; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .teams-line .h { color: var(--teal); } .teams-line .a { color: var(--crimson); }
+  .teams-line .vs { color: #7f9ab8; }
+  .help-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 16px;
+    text-align: left; margin: 12px auto 14px; max-width: 620px;
+    font-size: clamp(9px, 1.25vw, 14px); color: #d8e6f7;
+  }
+  .help-grid div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #37536f; padding-bottom: 2px; }
+  .help-grid kbd { background: #1b3852; border: 1px solid #6f92b5; border-bottom-width: 3px; padding: 1px 5px; color: var(--gold); font-family: inherit; font-weight: 700; }
   .btn {
     pointer-events: auto; cursor: pointer; font-family: inherit; font-weight: 700; text-transform: uppercase;
-    font-size: clamp(15px, 2.4vw, 26px); letter-spacing: 2px; color: #05131b;
+    font-size: clamp(13px, 2.1vw, 24px); letter-spacing: 2px; color: #05131b;
     background: var(--gold); border: 3px solid #fff3c4; border-bottom-width: 7px;
-    padding: 10px 30px; margin: 4px; box-shadow: 0 5px 0 rgba(0,0,0,.5);
+    padding: 8px 24px; margin: 4px; box-shadow: 0 5px 0 rgba(0,0,0,.5);
     transition: transform .08s ease, filter .08s ease;
   }
   .btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
   .btn:active { transform: translateY(3px); border-bottom-width: 3px; }
   .btn.secondary { background: #2ad3bb; border-color: #bff7ec; }
-  .footnote { margin-top: 12px; font-size: clamp(9px, 1.15vw, 13px); color: #8fa9c6; letter-spacing: 1px; }
-  #fulltime-score { font-size: clamp(30px, 6vw, 72px); font-weight: 700; color: var(--gold); margin: 6px 0; text-shadow: 0 4px 0 #000; }
-  #fulltime-result { font-size: clamp(13px, 2vw, 22px); letter-spacing: 2px; margin: 6px 0 14px; }
+  .footnote { margin-top: 10px; font-size: clamp(8px, 1.05vw, 12px); color: #8fa9c6; letter-spacing: 1px; }
+
+  /* ---- tactics board ---- */
+  #tactics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; margin-top: 10px; }
+  .board-col { min-width: 0; }
+  .group-label { font-size: clamp(9px, 1.2vw, 14px); font-weight: 700; letter-spacing: 2px; color: var(--gold); margin: 6px 0 3px; }
+  .option-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .opt {
+    pointer-events: auto; cursor: pointer; font-family: inherit; font-weight: 700;
+    font-size: clamp(9px, 1.15vw, 14px); letter-spacing: 1px;
+    color: #cfe2f6; background: #14324a; border: 2px solid #55799c; border-bottom-width: 4px;
+    padding: 4px 8px; transition: transform .08s ease;
+  }
+  .opt:hover { transform: translateY(-2px); }
+  .opt.selected { color: #05131b; background: var(--gold); border-color: #fff3c4; }
+  #tactics-pitch {
+    position: relative; width: 100%; aspect-ratio: 100 / 62; min-height: 120px;
+    background: repeating-linear-gradient(90deg, #1d6b47 0 12.5%, #195c3d 12.5% 25%);
+    border: 3px solid #dff2ff; overflow: hidden;
+  }
+  #tactics-pitch:before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(230,246,255,.75); }
+  #tactics-pitch:after { content: ''; position: absolute; left: 50%; top: 50%; width: 24%; aspect-ratio: 1; transform: translate(-50%,-50%); border: 2px solid rgba(230,246,255,.7); border-radius: 50%; }
+  .tactics-dot {
+    position: absolute; transform: translate(-50%, -50%);
+    width: clamp(22px, 3.1vw, 36px); height: clamp(22px, 3.1vw, 36px);
+    border-radius: 50%; background: #0f8f80; border: 2px solid #eafffb;
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: clamp(8px, 1vw, 12px); font-weight: 700; line-height: 1; box-shadow: 0 2px 0 #000;
+  }
+  .tactics-dot.gk { background: #b07d16; }
+  .tactics-dot small { font-size: .72em; color: #dff7ff; }
+  #bench-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bench-chip { font-size: clamp(8px, 1.05vw, 13px); color: #d7e9ff; background: #102a3d; border: 1px solid #446a8d; padding: 2px 6px; }
+  .bench-chip b { color: var(--gold); }
+  #tactics-summary { font-size: clamp(9px, 1.15vw, 14px); color: #9fd8cd; letter-spacing: 1px; margin-top: 6px; }
+
+  /* ---- full-time report ---- */
+  #fulltime-score { font-size: clamp(26px, 5.2vw, 62px); font-weight: 700; color: var(--gold); margin: 4px 0; text-shadow: 0 4px 0 #000; }
+  #fulltime-result { font-size: clamp(12px, 1.8vw, 21px); letter-spacing: 2px; margin: 4px 0 8px; color: #fff; }
+  .report-head { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .report-section { margin: 8px 0; }
+  .report-title { font-size: clamp(9px, 1.2vw, 14px); font-weight: 700; letter-spacing: 3px; color: var(--teal); border-bottom: 1px solid #3c6180; margin-bottom: 3px; }
+  #scorer-cols { display: flex; justify-content: center; gap: 30px; font-size: clamp(9px, 1.15vw, 14px); }
+  #scorer-cols div { text-align: left; }
+  #scorer-cols b { color: var(--gold); }
+  #stat-table { display: flex; flex-direction: column; gap: 2px; }
+  .stat-row { display: grid; grid-template-columns: minmax(90px, 1.5fr) 1fr 42px 42px 1fr; align-items: center; gap: 5px; font-size: clamp(9px, 1.1vw, 13px); }
+  .stat-label { color: #b6cde5; letter-spacing: 1px; }
+  .stat-bar { height: 9px; background: #142a3e; border: 1px solid #4c7092; display: flex; }
+  .stat-bar i { display: block; height: 100%; }
+  .stat-bar.home i { margin-left: auto; background: #2ad3bb; }
+  .stat-bar.away i { background: #e0384a; }
+  .stat-val { text-align: center; font-weight: 700; }
+  #shotmaps { display: flex; justify-content: center; gap: 16px; }
+  .shotmap-wrap { width: min(230px, 26vw); }
+  .shotmap-label { font-size: clamp(8px, 1vw, 12px); letter-spacing: 1px; margin-bottom: 2px; }
+  .shotmap {
+    position: relative; width: 100%; aspect-ratio: 100 / 64;
+    background: repeating-linear-gradient(90deg, #1d6b47 0 12.5%, #195c3d 12.5% 25%);
+    border: 2px solid #dff2ff;
+  }
+  .shotmap:before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.5); }
+  .shot-dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #fff; border: 1px solid #07101c; border-radius: 50%; }
+  .shot-dot.miss { background: #7a8fa6; }
+  .shot-dot.saved { background: #9fd8ff; }
+  .shot-dot.goal { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--gold); border: 2px solid #fff; box-shadow: 0 0 6px var(--gold); }
+  #rating-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: clamp(9px, 1.1vw, 13px); }
+  .rating-item { color: #d6e6f8; }
+  .rating-item b { color: var(--gold); }
+  .rating-item.motm { color: #fff; border: 1px solid var(--gold); padding: 1px 5px; background: #1c3a2c; }
+  @media (max-width: 700px) {
+    #tactics-grid { grid-template-columns: 1fr; }
+    #ticker { width: 34vw; }
+  }
 </style>
 </head>
 <body>
@@ -132,10 +248,22 @@
   <canvas id="scene"></canvas>
   <div id="hud">
     <div id="scoreboard">
-      <div class="team-block"><span class="chip home"></span><span class="team-name" id="home-name">GARUDA CITY</span></div>
-      <div id="score">0 - 0</div>
-      <div class="team-block"><span class="team-name" id="away-name">BANTENG ROVERS</span><span class="chip away"></span></div>
-      <div id="clock"><span id="clock-label">MATCH CLOCK</span><span id="clock-value">00:00</span></div>
+      <div id="round-strip">
+        <span id="round-label">QUARTER-FINAL</span>
+        <span id="round-progress">1 / 3</span>
+        <span id="half-label">1ST HALF</span>
+      </div>
+      <div id="score-row">
+        <div class="team-block home"><span id="home-badge"></span><span class="chip home"></span>
+          <div class="team-col"><span class="team-name" id="home-name">GARUDA CITY</span><span class="mini-stat" id="home-mini">0 shots &middot; 0.00 xG</span></div>
+        </div>
+        <div id="score">0 - 0</div>
+        <div class="team-block away">
+          <div class="team-col"><span class="team-name" id="away-name">KALA UNITED</span><span class="mini-stat" id="away-mini">0 shots &middot; 0.00 xG</span></div>
+          <span class="chip away"></span><span id="away-badge"></span>
+        </div>
+        <div id="clock"><span id="clock-label">MATCH CLOCK</span><span id="clock-value">00:00</span></div>
+      </div>
     </div>
 
     <div id="meters">
@@ -146,37 +274,108 @@
 
     <div id="controls-strip">
       <div><b>WASD</b> move &nbsp; <b>SHIFT</b> sprint</div>
-      <div><b>J / SPACE</b> pass or tackle &nbsp; <b>K / X</b> hold to shoot</div>
-      <div><b>L / TAB</b> switch player</div>
+      <div><b>J / SPACE</b> pass/tackle &nbsp; <b>K / X</b> hold shoot</div>
+      <div><b>L / TAB</b> switch &nbsp; <b>T</b> substitute (<span id="subs-left">3</span> left)</div>
+    </div>
+
+    <div id="ticker">
+      <div id="momentum-row">
+        <span class="mom-label" id="mom-home-label">GARUDA</span>
+        <div id="momentum-track"><div id="mom-home"></div><div id="mom-away"></div></div>
+        <span class="mom-label" id="mom-away-label">KALA</span>
+      </div>
+      <div id="commentary-lines"></div>
     </div>
 
     <div id="banner"><span id="banner-main">GOAL!</span><span id="banner-sub"></span></div>
 
+    <!-- Title -> Tactics -> Kick Off -->
     <div class="overlay show" id="title-overlay">
       <div class="panel">
         <h1 class="title">Floodlight '98</h1>
-        <div class="tagline">NIGHT LEAGUE &middot; 7-A-SIDE &middot; 90 MINUTES</div>
-        <div class="teams-line"><span class="h">GARUDA CITY</span><span class="vs">VS</span><span class="a">BANTENG ROVERS</span></div>
+        <div class="tagline">NIGHT LEAGUE &middot; 7-A-SIDE &middot; 3-ROUND CUP</div>
+        <div class="round-chip" id="title-round">QUARTER-FINAL &middot; 1 / 3</div>
+        <div class="teams-line"><span id="title-home-badge"></span><span class="h" id="title-home">GARUDA CITY</span><span class="vs">VS</span><span class="a" id="title-away">KALA UNITED</span><span id="title-away-badge"></span></div>
         <div class="help-grid">
           <div><span>Move / run</span><span><kbd>W A S D</kbd> or <kbd>ARROWS</kbd></span></div>
           <div><span>Sprint (uses stamina)</span><span><kbd>SHIFT</kbd></span></div>
           <div><span>Pass / tackle</span><span><kbd>J</kbd> <kbd>Z</kbd> <kbd>SPACE</kbd></span></div>
           <div><span>Shoot (hold to charge)</span><span><kbd>K</kbd> <kbd>X</kbd></span></div>
           <div><span>Switch player</span><span><kbd>L</kbd> <kbd>C</kbd> <kbd>TAB</kbd></span></div>
-          <div><span>Aim passes</span><span><kbd>MOUSE</kbd> (optional)</span></div>
+          <div><span>Substitute (max 3)</span><span><kbd>T</kbd></span></div>
         </div>
-        <button class="btn" id="kickoff-btn">Kick Off</button>
-        <div class="footnote">First to more goals when the clock hits 90:00. Wave the mouse to aim, hold shoot for power.</div>
+        <button class="btn" id="tactics-btn">Tactics Board</button>
+        <div class="footnote">Quarter-final, semi-final, final. Draws go to golden goal.</div>
       </div>
     </div>
 
+    <!-- Pre-match tactics board -->
+    <div class="overlay" id="tactics-overlay">
+      <div class="panel wide">
+        <h1 class="title small">Tactics Board</h1>
+        <div class="tagline"><span id="tactics-home-badge"></span><span id="tactics-round">QUARTER-FINAL</span> &middot; <span id="tactics-opponent">KALA UNITED</span><span id="tactics-away-badge"></span></div>
+        <div id="tactics-grid">
+          <div class="board-col">
+            <div class="group-label">FORMATION (7 PLAYERS)</div>
+            <div class="option-row" id="formation-options">
+              <button class="opt" data-formation="2-3-1">2-3-1</button>
+              <button class="opt" data-formation="3-2-1">3-2-1</button>
+              <button class="opt" data-formation="2-2-2">2-2-2</button>
+            </div>
+            <div class="group-label">MENTALITY</div>
+            <div class="option-row" id="mentality-options">
+              <button class="opt" data-mentality="Defend">Defend</button>
+              <button class="opt" data-mentality="Balanced">Balanced</button>
+              <button class="opt" data-mentality="Attack">Attack</button>
+            </div>
+            <div class="group-label">PRESSING</div>
+            <div class="option-row" id="pressing-options">
+              <button class="opt" data-pressing="Sit off">Sit off</button>
+              <button class="opt" data-pressing="Selective">Selective</button>
+              <button class="opt" data-pressing="Relentless">Relentless</button>
+            </div>
+            <div class="group-label">BENCH</div>
+            <div id="bench-list"></div>
+            <div id="tactics-summary">2-3-1 / Balanced / Selective</div>
+          </div>
+          <div class="board-col">
+            <div class="group-label">STARTING SEVEN &middot; ATTACK &rarr;</div>
+            <div id="tactics-pitch"></div>
+            <div class="footnote">Formation sets home positions, mentality sets the line height, pressing sets how many men chase.</div>
+          </div>
+        </div>
+        <button class="btn" id="kickoff-btn">Kick Off</button>
+      </div>
+    </div>
+
+    <!-- Full-time stats report -->
     <div class="overlay" id="fulltime-overlay">
-      <div class="panel">
-        <h1 class="title">Full Time</h1>
-        <div id="fulltime-score">0 - 0</div>
-        <div id="fulltime-result">DRAW</div>
-        <button class="btn" id="restart-btn">Play Again</button>
-        <div class="footnote">Floodlight '98 &middot; Night League</div>
+      <div class="panel wide">
+        <h1 class="title small">Full Time</h1>
+        <div class="report-head"><span id="ft-home-badge"></span><div>
+          <div id="fulltime-score">0 - 0</div>
+          <div id="fulltime-result">DRAW</div>
+        </div><span id="ft-away-badge"></span></div>
+        <div class="report-section">
+          <div class="report-title">SCORERS</div>
+          <div id="scorer-cols"><div id="scorers-home"></div><div id="scorers-away"></div></div>
+        </div>
+        <div class="report-section">
+          <div class="report-title">MATCH STATS</div>
+          <div id="stat-table"></div>
+        </div>
+        <div class="report-section">
+          <div class="report-title">SHOT MAPS</div>
+          <div id="shotmaps">
+            <div class="shotmap-wrap"><div class="shotmap-label" id="shotmap-home-label">GARUDA CITY</div><div class="shotmap" id="shotmap-home"></div></div>
+            <div class="shotmap-wrap"><div class="shotmap-label" id="shotmap-away-label">OPPONENT</div><div class="shotmap" id="shotmap-away"></div></div>
+          </div>
+        </div>
+        <div class="report-section">
+          <div class="report-title">PLAYER RATINGS</div>
+          <div id="rating-list"></div>
+        </div>
+        <button class="btn" id="next-round-btn">Next Round</button>
       </div>
     </div>
   </div>
@@ -186,6 +385,13 @@
 <script src="src/config.js"></script>
 <script src="src/look.js"></script>
 <script src="src/pitch.js"></script>
+<script src="src/commentary.js"></script>
+<script src="src/badges.js"></script>
+<script src="src/stadium-extras.js"></script>
+<script src="src/squads.js"></script>
+<script src="src/stats.js"></script>
+<script src="src/tactics.js"></script>
+<script src="src/cup.js"></script>
 <script src="src/players.js"></script>
 <script src="src/ball-physics.js"></script>
 <script src="src/ai.js"></script>

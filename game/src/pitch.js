@@ -314,7 +314,7 @@
     face.position.z = 0.62;
     group.add(face);
 
-    function update(home, away, clockText) {
+    function update(home, away, clockText, homeName, awayName, roundLabel) {
       ctx.fillStyle = '#071425';
       ctx.fillRect(0, 0, 1024, 256);
       ctx.strokeStyle = '#7fa8cc';
@@ -322,17 +322,17 @@
       ctx.strokeRect(6, 6, 1012, 244);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 58px "Courier New", monospace';
+      ctx.font = 'bold 54px "Courier New", monospace';
       ctx.fillStyle = '#2ad3bb';
-      ctx.fillText(C.TEAMS[0].name, 258, 92);
+      ctx.fillText(homeName || C.TEAMS[0].name, 258, 92);
       ctx.fillStyle = '#ff4a5b';
-      ctx.fillText(C.TEAMS[1].name, 766, 92);
+      ctx.fillText(awayName || C.TEAMS[1].name, 766, 92);
       ctx.fillStyle = '#ffe06a';
       ctx.font = 'bold 104px "Courier New", monospace';
       ctx.fillText(home + ' - ' + away, 512, 122);
       ctx.fillStyle = '#d6e9ff';
-      ctx.font = 'bold 40px "Courier New", monospace';
-      ctx.fillText("FLOODLIGHT '98  /  " + clockText, 512, 208);
+      ctx.font = 'bold 38px "Courier New", monospace';
+      ctx.fillText((roundLabel ? roundLabel + '  /  ' : "FLOODLIGHT '98  /  ") + clockText, 512, 208);
       texture.needsUpdate = true;
     }
     update(0, 0, '00:00');

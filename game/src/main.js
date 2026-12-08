@@ -1,5 +1,5 @@
 /* main.js — boot only: build the scene once, wire the modules together, run one render loop,
-   handle resize, and expose a small debug hook for screenshot QA. */
+   handle resize, and expose the QA hook used for screenshot checks. */
 (function (global) {
   'use strict';
   const FL = global.FL98 || (global.FL98 = {});
@@ -25,19 +25,27 @@
     FL.Pitch.createAdBoards(scene);
     FL.Pitch.createNightSky(scene);
     const scoreboard = FL.Pitch.createBigScoreboard(scene);
+    const stadiumExtras = FL.StadiumExtras.createStadiumExtras(scene);
 
     const crowd = FL.CrowdAudio.createCrowd(scene, stands.crowdSpots);
     const audio = FL.CrowdAudio.createAudio();
     const input = FL.Input.createInput(canvas);
+    const tactics = FL.Tactics.createTactics();
+    const cup = FL.Cup.createCup();
+    const commentary = FL.Commentary.createCommentary();
     let api = null;
     const hud = FL.HUD.createHUD({
+      onTactics: function () { if (api) api.openTactics(); },
+      onTacticsChange: function () { /* tactics object is shared; the board re-renders itself */ },
       onKickoff: function () { if (api) api.start(); },
+      onNextRound: function () { if (api) api.nextRound(); },
       onRestart: function () { if (api) api.restart(); }
-    });
+    }, { tactics: tactics, cup: cup, commentary: commentary });
 
     api = FL.Match.createMatch({
       scene: scene, hud: hud, audio: audio, crowd: crowd,
-      cameraRig: cameraRig, input: input, scoreboard: scoreboard
+      cameraRig: cameraRig, input: input, scoreboard: scoreboard,
+      tactics: tactics, cup: cup, commentary: commentary, stadiumExtras: stadiumExtras
     });
     hud.showTitle();
     cameraRig.snapTo(api.ball);
@@ -50,13 +58,26 @@
       global.__FL98_UNLOCK_AUDIO__ && global.__FL98_UNLOCK_AUDIO__();
     });
 
-    // Harmless QA hook: read a snapshot or force states for screenshots.
+    // QA hook: read a snapshot or force states for screenshot checks. Phases are
+    // title, tactics, kickoff, play, out, goal and stats (the full-time report).
     global.__game = {
       get score() { return api.state.score.slice(); },
       get clock() { return api.state.clock; },
       get clockText() { return api.formatClock(api.state.clock); },
       get phase() { return api.state.phase; },
-      get ball() { return { x: api.ball.pos.x, y: api.ball.pos.y, z: api.ball.pos.z, owner: api.ball.owner ? api.ball.owner.group.name : null }; },
+      get screen() { return api.state.phase; },
+      get isFulltime() { return api.state.phase === 'stats'; },
+      get phases() { return ['title', 'tactics', 'kickoff', 'play', 'out', 'goal', 'stats']; },
+      get round() {
+        const r = api.cup.current();
+        return { index: api.cup.index, label: r.label, opponent: r.opponent, progress: api.cup.progress(), goldenGoal: api.state.goldenGoal };
+      },
+      get stats() { return api.stats.snapshot(); },
+      get summary() { return api.stats.summary(api.state.score[0] > api.state.score[1] ? 0 : (api.state.score[1] > api.state.score[0] ? 1 : -1)); },
+      get commentary() { return api.commentary.lines(); },
+      get tactics() { return { formation: api.tactics.formation, mentality: api.tactics.mentality, pressing: api.tactics.pressing }; },
+      get subsLeft() { return api.state.subsLeft; },
+      get ball() { return { x: api.ball.pos.x, y: api.ball.pos.y, z: api.ball.pos.z, owner: api.ball.owner ? api.ball.owner.name : null }; },
       get renderer() { return renderer; },
       get scene() { return scene; },
       get lowResTarget() { return target; },
@@ -66,7 +87,11 @@
       restart: function () { api.restart(); },
       kickoff: function (team) { api.kickoff(team || 0); },
       start: function () { api.start(); },
-      setClock: function (seconds) { api.state.clock = Math.max(0, Math.min(C.MATCH.realSeconds, seconds)); }
+      openTactics: function () { api.openTactics(); },
+      nextRound: function () { api.nextRound(); },
+      substitute: function () { api.substitute(); },
+      setTactics: function (kind, value) { api.tactics.setOption(kind, value); },
+      setClock: function (seconds) { api.state.clock = Math.max(0, seconds); }
     };
 
     let last = performance.now();

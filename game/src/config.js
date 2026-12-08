@@ -89,7 +89,8 @@
     action: ['KeyJ', 'KeyZ', 'Space'],
     shoot: ['KeyK', 'KeyX'],
     sprint: ['ShiftLeft', 'ShiftRight'],
-    switch: ['KeyL', 'KeyC', 'Tab']
+    switch: ['KeyL', 'KeyC', 'Tab'],
+    sub: ['KeyT']
   };
 
   FL.Config = { PITCH, MATCH, PLAYER, BALL, TEAMS, LOOK, KEYMAP };

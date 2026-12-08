@@ -161,9 +161,14 @@
     }
     if (!ball.resolved && Math.abs(ball.pos.x) > P.halfLength + P.goalDepth + 1.0) {
       ball.resolved = true;
-      const defending = ball.pos.x > 0 ? 1 : 0;
-      const kind = Math.abs(ball.pos.z) < P.goalHalfWidth ? 'goalkick' : 'corner';
-      if (callbacks.onOut) callbacks.onOut(kind, defending, 0);
+      const defendingTeam = ball.pos.x > 0 ? 1 : 0;
+      const wide = Math.abs(ball.pos.z) >= P.goalHalfWidth;
+      // A defender putting the ball wide behind their own goal line concedes a corner;
+      // otherwise it is a goal kick. The restart always belongs to the team in possession
+      // of the resulting set piece.
+      const kind = (wide && ball.lastTouch === defendingTeam) ? 'corner' : 'goalkick';
+      const restartTeam = kind === 'corner' ? 1 - defendingTeam : defendingTeam;
+      if (callbacks.onOut) callbacks.onOut(kind, restartTeam, 0, ball.lastTouch);
       syncView(ball);
       return;
     }
